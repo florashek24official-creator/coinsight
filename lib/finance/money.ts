@@ -2,16 +2,18 @@
  * Monetary Arithmetic & Formatting Utilities for Coinsight
  *
  * CRITICAL RULE:
- * Never use JavaScript floating-point multiplication (e.g. `amount * 100`)
- * for currency conversions, as it causes binary floating-point rounding errors
- * (e.g., 19.99 * 100 = 1998.9999999999998).
- * All conversions between Rupee strings and integer paise minor currency units
- * must use strict string decimal decomposition and BigInt arithmetic.
+ * Never use JavaScript floating-point multiplication or division (e.g. `amount * 100`
+ * or `paise / 100`) for currency conversions, as it causes binary floating-point
+ * rounding errors (e.g., 19.99 * 100 = 1998.9999999999998) and loses precision
+ * for large NUMERIC aggregates exceeding Number.MAX_SAFE_INTEGER.
+ * All conversions between Rupee strings, PostgreSQL NUMERIC aggregates, and integer
+ * paise minor currency units must use strict string decomposition and BigInt arithmetic.
  */
 
 export interface MoneyParseSuccess {
   success: true;
   paise: number;
+  paiseBigInt: bigint;
 }
 
 export interface MoneyParseError {
@@ -21,8 +23,67 @@ export interface MoneyParseError {
 
 export type MoneyParseResult = MoneyParseSuccess | MoneyParseError;
 
-const MAX_PAISE_LIMIT = BigInt("1000000000000"); // 10^12 paise = ₹10 billion
+const MAX_PAISE_LIMIT = BigInt("1000000000000"); // 10^12 paise = ₹10 billion per single entry/balance
 const MIN_PAISE_LIMIT = BigInt("-1000000000000");
+
+/**
+ * Safely converts an integer-paise value (from PostgreSQL BIGINT or NUMERIC aggregate,
+ * passed as bigint, string, or integer number) into an exact BigInt without floating-point math.
+ */
+export function parsePaiseNumericToBigInt(
+  value: string | number | bigint | null | undefined
+): bigint {
+  if (value === null || value === undefined) {
+    return BigInt(0);
+  }
+
+  if (typeof value === "bigint") {
+    return value;
+  }
+
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) {
+      return BigInt(0);
+    }
+    return BigInt(Math.trunc(value));
+  }
+
+  const trimmed = String(value).trim();
+  if (trimmed === "") {
+    return BigInt(0);
+  }
+
+  // Handle integer or PostgreSQL NUMERIC string representation (e.g. "1250000" or "1250000.00")
+  const match = /^(-?\d+)(?:\.(\d+))?$/.exec(trimmed);
+  if (!match) {
+    return BigInt(0);
+  }
+
+  try {
+    return BigInt(match[1]!);
+  } catch {
+    return BigInt(0);
+  }
+}
+
+/**
+ * Converts an integer-paise value (bigint, numeric string, or integer number) into
+ * an exact plain Rupee decimal string (e.g., "1250.50") using pure BigInt division
+ * and modulo — zero JavaScript Number arithmetic.
+ */
+export function formatPaiseToRupeeInput(
+  paise: string | number | bigint | null | undefined
+): string {
+  const paiseBig = parsePaiseNumericToBigInt(paise);
+  const isNegative = paiseBig < BigInt(0);
+  const absPaise = isNegative ? -paiseBig : paiseBig;
+
+  const wholeRupees = absPaise / BigInt(100);
+  const fracPaise = absPaise % BigInt(100);
+  const fracStr = fracPaise.toString().padStart(2, "0");
+
+  return `${isNegative ? "-" : ""}${wholeRupees.toString()}.${fracStr}`;
+}
 
 /**
  * Parses user input in Rupees (e.g., "10000", "1,250.50", "₹500") into integer paise.
@@ -112,11 +173,14 @@ export function parseRupeesToPaise(
   return {
     success: true,
     paise: Number(parsedPaise),
+    paiseBigInt: parsedPaise,
   };
 }
 
 /**
- * Formats an integer minor unit (paise) into standard Indian Rupee format (e.g. ₹1,23,456.78).
+ * Formats an integer minor unit (paise, as number, NUMERIC string, or bigint)
+ * into standard Indian Rupee format (e.g. ₹1,23,456.78) using pure BigInt
+ * integer division and modulo so arbitrarily large NUMERIC totals never lose precision.
  */
 export function formatPaiseToRupees(
   paise: number | string | bigint | null | undefined,
@@ -126,30 +190,44 @@ export function formatPaiseToRupees(
     decimals?: number;
   }
 ): string {
-  if (paise === null || paise === undefined) {
-    return options?.showCurrencySymbol !== false ? "₹0.00" : "0.00";
-  }
-
-  let numValue: number;
-  if (typeof paise === "string") {
-    // Handle numeric or decimal strings from Postgres NUMERIC/TEXT
-    const parsed = Number.parseFloat(paise);
-    numValue = Number.isNaN(parsed) ? 0 : parsed;
-  } else {
-    numValue = Number(paise);
-  }
-
-  // Convert paise to rupees
-  const rupees = numValue / 100;
-  const isNegative = rupees < 0;
-  const absValue = Math.abs(rupees);
-
-  const formattedAbs = new Intl.NumberFormat("en-IN", {
-    minimumFractionDigits: options?.decimals ?? 2,
-    maximumFractionDigits: options?.decimals ?? 2,
-  }).format(options?.absolute ? absValue : absValue);
-
+  const decimals = options?.decimals ?? 2;
   const symbol = options?.showCurrencySymbol !== false ? "₹" : "";
+
+  if (paise === null || paise === undefined) {
+    const zeroDecimals = decimals > 0 ? `.${"0".repeat(decimals)}` : "";
+    return `${symbol}0${zeroDecimals}`;
+  }
+
+  const paiseBig = parsePaiseNumericToBigInt(paise);
+  const isNegative = paiseBig < BigInt(0);
+  const absPaise = isNegative ? -paiseBig : paiseBig;
+
+  const wholeRupees = absPaise / BigInt(100);
+  const remPaise = absPaise % BigInt(100);
+
+  // Intl.NumberFormat.format natively accepts bigint without float conversion
+  const formattedWhole = new Intl.NumberFormat("en-IN", {
+    maximumFractionDigits: 0,
+  }).format(wholeRupees);
+
+  let formattedAbs: string;
+  if (decimals <= 0) {
+    const roundedWhole =
+      remPaise >= BigInt(50) ? wholeRupees + BigInt(1) : wholeRupees;
+    formattedAbs = new Intl.NumberFormat("en-IN", {
+      maximumFractionDigits: 0,
+    }).format(roundedWhole);
+  } else if (decimals === 2) {
+    const fracStr = remPaise.toString().padStart(2, "0");
+    formattedAbs = `${formattedWhole}.${fracStr}`;
+  } else {
+    const fracStr = remPaise
+      .toString()
+      .padStart(2, "0")
+      .slice(0, decimals)
+      .padEnd(decimals, "0");
+    formattedAbs = `${formattedWhole}.${fracStr}`;
+  }
 
   if (options?.absolute) {
     return `${symbol}${formattedAbs}`;
@@ -174,4 +252,3 @@ export function formatSqlNumericToRupees(
 ): string {
   return formatPaiseToRupees(numericText, options);
 }
-

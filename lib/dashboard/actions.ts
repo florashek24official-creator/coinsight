@@ -7,6 +7,16 @@ import {
   type BudgetOverviewMetrics,
   type BudgetWithSpending,
 } from "@/lib/budgets/actions";
+import {
+  getSavingsGoalsData,
+  type SavingsGoalsOverviewMetrics,
+  type SavingsGoalWithMetrics,
+} from "@/lib/savings-goals/actions";
+import {
+  getSubscriptionsData,
+  type SubscriptionsOverviewMetrics,
+  type SubscriptionWithMetrics,
+} from "@/lib/subscriptions/actions";
 import type { NetWorthSummary, TransactionSource, TransactionType } from "@/src/types/database.types";
 import type { RawJoinedTransaction, TransactionItem } from "@/lib/transactions/actions";
 
@@ -30,6 +40,12 @@ export interface DashboardMetrics {
   currentMonthName: string;
   budgetOverview: BudgetOverviewMetrics;
   topBudgets: BudgetWithSpending[];
+  savingsGoalsOverview: SavingsGoalsOverviewMetrics;
+  topActiveSavingsGoals: SavingsGoalWithMetrics[];
+  hasBuildSavingsPriority: boolean;
+  subscriptionsOverview: SubscriptionsOverviewMetrics;
+  upcomingSubscriptions: SubscriptionWithMetrics[];
+  hasManageSubscriptionsPriority: boolean;
 }
 
 /**
@@ -55,8 +71,16 @@ export async function getDashboardMetrics(): Promise<DashboardMetrics> {
   const currentMonthName = new Intl.DateTimeFormat("en-US", { timeZone: userTimezone, month: "long" }).format(now);
   const startOfMonth = `${currentYear}-${currentMonthNum}-01`;
 
-  // 2. Fetch net worth, current month's transactions, recent transactions, and monthly budgets in parallel
-  const [netWorthResult, currentMonthTxResult, recentTxResult, budgetsData] = await Promise.all([
+  // 2. Fetch net worth, current month's transactions, recent transactions, monthly budgets, savings goals, and financial priority preferences in parallel
+  const [
+    netWorthResult,
+    currentMonthTxResult,
+    recentTxResult,
+    budgetsData,
+    savingsGoalsData,
+    subscriptionsData,
+    userPrioritiesResult,
+  ] = await Promise.all([
     supabase
       .from("net_worth_summary")
       .select("*")
@@ -93,11 +117,35 @@ export async function getDashboardMetrics(): Promise<DashboardMetrics> {
       .order("created_at", { ascending: false })
       .limit(6),
     getBudgetsData(),
+    getSavingsGoalsData(),
+    getSubscriptionsData(),
+    supabase
+      .from("user_financial_goals")
+      .select("goal_key")
+      .eq("user_id", user.id),
   ]);
 
   if (netWorthResult.error) {
     throw new Error(
       `Database Configuration Error: Failed to query "net_worth_summary" view (${netWorthResult.error.message}). Please ensure migration 20261103100500_accounts_management.sql has been applied.`
+    );
+  }
+
+  if (currentMonthTxResult.error) {
+    throw new Error(
+      `Database Error: Failed to query current month transactions (${currentMonthTxResult.error.message}).`
+    );
+  }
+
+  if (recentTxResult.error) {
+    throw new Error(
+      `Database Error: Failed to query recent transactions (${recentTxResult.error.message}).`
+    );
+  }
+
+  if (userPrioritiesResult.error) {
+    throw new Error(
+      `Database Error: Failed to query user financial priorities (${userPrioritiesResult.error.message}).`
     );
   }
 
@@ -178,6 +226,30 @@ export async function getDashboardMetrics(): Promise<DashboardMetrics> {
       : null,
   }));
 
+  const topActiveSavingsGoals = savingsGoalsData.goals
+    .filter((g) => g.status === "active")
+    .sort(
+      (a, b) =>
+        b.progressPercentage - a.progressPercentage ||
+        b.savedAmountPaise - a.savedAmountPaise
+    )
+    .slice(0, 3);
+
+  const hasBuildSavingsPriority = Boolean(
+    userPrioritiesResult.data?.some((row) => row.goal_key === "build_savings")
+  );
+
+  const hasManageSubscriptionsPriority = Boolean(
+    userPrioritiesResult.data?.some(
+      (row) => row.goal_key === "manage_subscriptions"
+    )
+  );
+
+  const upcomingSubscriptions = subscriptionsData.analytics.upcomingPayments.slice(
+    0,
+    3
+  );
+
   return {
     totalNetBalance,
     monthlyIncome,
@@ -189,5 +261,11 @@ export async function getDashboardMetrics(): Promise<DashboardMetrics> {
     currentMonthName,
     budgetOverview: budgetsData.overview,
     topBudgets: budgetsData.budgets.slice(0, 5),
+    savingsGoalsOverview: savingsGoalsData.overview,
+    topActiveSavingsGoals,
+    hasBuildSavingsPriority,
+    subscriptionsOverview: subscriptionsData.overview,
+    upcomingSubscriptions,
+    hasManageSubscriptionsPriority,
   };
 }
