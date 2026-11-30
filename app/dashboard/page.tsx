@@ -11,6 +11,8 @@ import { DashboardSidebar } from "@/components/dashboard/dashboard-sidebar";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { OverviewCards } from "@/components/dashboard/overview-cards";
 import { BudgetSummaryWidget } from "@/components/dashboard/budget-summary-widget";
+import { SavingsGoalsWidget } from "@/components/dashboard/savings-goals-widget";
+import { SubscriptionsWidget } from "@/components/dashboard/subscriptions-widget";
 import { RecentTransactions } from "@/components/dashboard/recent-transactions";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -146,11 +148,52 @@ async function DashboardSessionContent() {
         {/* Real Live Database Metrics */}
         <OverviewCards metrics={metrics} />
 
-        {/* Monthly Budget Summary & Utilization Alerts */}
-        <BudgetSummaryWidget
-          overview={metrics.budgetOverview}
-          topBudgets={metrics.topBudgets}
-        />
+        {/* Respect dashboard personalization preferences ('manage_subscriptions', 'build_savings') */}
+        {metrics.hasManageSubscriptionsPriority && (
+          <SubscriptionsWidget
+            overview={metrics.subscriptionsOverview}
+            upcomingSubscriptions={metrics.upcomingSubscriptions}
+            hasManageSubscriptionsPriority={
+              metrics.hasManageSubscriptionsPriority
+            }
+          />
+        )}
+
+        {metrics.hasBuildSavingsPriority ? (
+          <>
+            <SavingsGoalsWidget
+              overview={metrics.savingsGoalsOverview}
+              topActiveGoals={metrics.topActiveSavingsGoals}
+              hasBuildSavingsPriority={metrics.hasBuildSavingsPriority}
+            />
+            <BudgetSummaryWidget
+              overview={metrics.budgetOverview}
+              topBudgets={metrics.topBudgets}
+            />
+          </>
+        ) : (
+          <>
+            <BudgetSummaryWidget
+              overview={metrics.budgetOverview}
+              topBudgets={metrics.topBudgets}
+            />
+            <SavingsGoalsWidget
+              overview={metrics.savingsGoalsOverview}
+              topActiveGoals={metrics.topActiveSavingsGoals}
+              hasBuildSavingsPriority={metrics.hasBuildSavingsPriority}
+            />
+          </>
+        )}
+
+        {!metrics.hasManageSubscriptionsPriority && (
+          <SubscriptionsWidget
+            overview={metrics.subscriptionsOverview}
+            upcomingSubscriptions={metrics.upcomingSubscriptions}
+            hasManageSubscriptionsPriority={
+              metrics.hasManageSubscriptionsPriority
+            }
+          />
+        )}
 
         {/* Real Live Recent Transactions & Category Allocations */}
         <RecentTransactions

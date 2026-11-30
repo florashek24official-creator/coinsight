@@ -46,6 +46,28 @@ export type FinancialGoalKey =
   | 'track_debt'
   | 'plan_budgets';
 
+export type SavingsGoalStatus = 'active' | 'paused' | 'completed' | 'archived';
+export type SavingsGoalEntryType = 'contribution' | 'withdrawal';
+
+export type SubscriptionStatus =
+  | 'active'
+  | 'trial'
+  | 'paused'
+  | 'cancelled'
+  | 'expired';
+
+export type BillingFrequency =
+  | 'daily'
+  | 'weekly'
+  | 'monthly'
+  | 'quarterly'
+  | 'half_yearly'
+  | 'yearly'
+  | 'custom';
+
+export type CustomIntervalUnit = 'days' | 'weeks' | 'months' | 'years';
+export type ReminderDaysBefore = 0 | 1 | 3 | 7;
+
 export interface Database {
   public: {
     Tables: {
@@ -396,6 +418,278 @@ export interface Database {
           },
         ];
       };
+
+      savings_goals: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          description: string | null;
+          target_amount: number;
+          target_date: string | null;
+          icon: string;
+          color: string;
+          status: SavingsGoalStatus;
+          created_at: string;
+          updated_at: string;
+          completed_at: string | null;
+          archived_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          name: string;
+          description?: string | null;
+          target_amount: number;
+          target_date?: string | null;
+          icon?: string;
+          color?: string;
+          status?: SavingsGoalStatus;
+          created_at?: string;
+          updated_at?: string;
+          completed_at?: string | null;
+          archived_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          name?: string;
+          description?: string | null;
+          target_amount?: number;
+          target_date?: string | null;
+          icon?: string;
+          color?: string;
+          status?: SavingsGoalStatus;
+          created_at?: string;
+          updated_at?: string;
+          completed_at?: string | null;
+          archived_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'savings_goals_user_id_fkey';
+            columns: ['user_id'];
+            referencedRelation: 'users';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+
+      savings_goal_entries: {
+        Row: {
+          id: string;
+          user_id: string;
+          goal_id: string;
+          entry_type: SavingsGoalEntryType;
+          amount: number;
+          entry_date: string;
+          note: string | null;
+          transfer_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          goal_id: string;
+          entry_type: SavingsGoalEntryType;
+          amount: number;
+          entry_date?: string;
+          note?: string | null;
+          transfer_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          goal_id?: string;
+          entry_type?: SavingsGoalEntryType;
+          amount?: number;
+          entry_date?: string;
+          note?: string | null;
+          transfer_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'fk_savings_goal_entries_goal_ownership';
+            columns: ['goal_id', 'user_id'];
+            referencedRelation: 'savings_goals';
+            referencedColumns: ['id', 'user_id'];
+          },
+          {
+            foreignKeyName: 'fk_savings_goal_entries_transfer_ownership';
+            columns: ['transfer_id', 'user_id', 'amount'];
+            referencedRelation: 'transfers';
+            referencedColumns: ['id', 'user_id', 'amount'];
+          },
+        ];
+      };
+
+      subscriptions: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          provider: string | null;
+          category_id: string | null;
+          category_type: 'expense';
+          account_id: string | null;
+          description: string | null;
+          amount: number;
+          currency: string;
+          billing_frequency: BillingFrequency;
+          billing_interval: number;
+          custom_interval_unit: CustomIntervalUnit | null;
+          anchor_day: number | null;
+          billing_start_date: string;
+          next_billing_date: string;
+          trial_start_date: string | null;
+          trial_end_date: string | null;
+          reminder_days_before: ReminderDaysBefore | null;
+          status: SubscriptionStatus;
+          is_archived: boolean;
+          paused_at: string | null;
+          cancelled_at: string | null;
+          expired_at: string | null;
+          archived_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          name: string;
+          provider?: string | null;
+          category_id?: string | null;
+          category_type?: 'expense';
+          account_id?: string | null;
+          description?: string | null;
+          amount: number;
+          currency?: string;
+          billing_frequency: BillingFrequency;
+          billing_interval?: number;
+          custom_interval_unit?: CustomIntervalUnit | null;
+          anchor_day?: number | null;
+          billing_start_date: string;
+          next_billing_date: string;
+          trial_start_date?: string | null;
+          trial_end_date?: string | null;
+          reminder_days_before?: ReminderDaysBefore | null;
+          status?: SubscriptionStatus;
+          is_archived?: boolean;
+          paused_at?: string | null;
+          cancelled_at?: string | null;
+          expired_at?: string | null;
+          archived_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          name?: string;
+          provider?: string | null;
+          category_id?: string | null;
+          category_type?: 'expense';
+          account_id?: string | null;
+          description?: string | null;
+          amount?: number;
+          currency?: string;
+          billing_frequency?: BillingFrequency;
+          billing_interval?: number;
+          custom_interval_unit?: CustomIntervalUnit | null;
+          anchor_day?: number | null;
+          billing_start_date?: string;
+          next_billing_date?: string;
+          trial_start_date?: string | null;
+          trial_end_date?: string | null;
+          reminder_days_before?: ReminderDaysBefore | null;
+          status?: SubscriptionStatus;
+          is_archived?: boolean;
+          paused_at?: string | null;
+          cancelled_at?: string | null;
+          expired_at?: string | null;
+          archived_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'fk_subscriptions_category_ownership';
+            columns: ['category_id', 'user_id', 'category_type'];
+            referencedRelation: 'categories';
+            referencedColumns: ['id', 'user_id', 'type'];
+          },
+          {
+            foreignKeyName: 'fk_subscriptions_account_ownership';
+            columns: ['account_id', 'user_id'];
+            referencedRelation: 'accounts';
+            referencedColumns: ['id', 'user_id'];
+          },
+        ];
+      };
+
+      subscription_payments: {
+        Row: {
+          id: string;
+          user_id: string;
+          subscription_id: string;
+          transaction_id: string;
+          account_id: string;
+          transaction_type: 'expense';
+          amount: number;
+          paid_date: string;
+          billing_period_date: string;
+          note: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string;
+          subscription_id: string;
+          transaction_id: string;
+          account_id?: string;
+          transaction_type?: 'expense';
+          amount: number;
+          paid_date?: string;
+          billing_period_date: string;
+          note?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          subscription_id?: string;
+          transaction_id?: string;
+          account_id?: string;
+          transaction_type?: 'expense';
+          amount?: number;
+          paid_date?: string;
+          billing_period_date?: string;
+          note?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'fk_subscription_payments_subscription_ownership';
+            columns: ['subscription_id', 'user_id'];
+            referencedRelation: 'subscriptions';
+            referencedColumns: ['id', 'user_id'];
+          },
+          {
+            foreignKeyName: 'fk_subscription_payments_transaction_ownership';
+            columns: [
+              'transaction_id',
+              'user_id',
+              'account_id',
+              'transaction_type',
+              'amount',
+            ];
+            referencedRelation: 'transactions';
+            referencedColumns: ['id', 'user_id', 'account_id', 'type', 'amount'];
+          },
+        ];
+      };
     };
 
     Views: {
@@ -440,6 +734,63 @@ export interface Database {
         };
         Relationships: [];
       };
+      savings_goal_summaries: {
+        Row: {
+          goal_id: string;
+          user_id: string;
+          total_contributions_paise: string | number;
+          total_withdrawals_paise: string | number;
+          saved_amount_paise: string | number;
+          contribution_count: number | string;
+          withdrawal_count: number | string;
+          total_entries_count: number | string;
+          earliest_entry_date: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'savings_goal_summaries_goal_id_fkey';
+            columns: ['goal_id'];
+            referencedRelation: 'savings_goals';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      savings_goal_monthly_totals: {
+        Row: {
+          user_id: string;
+          goal_id: string;
+          month_key: string;
+          contributions_paise: string | number;
+          withdrawals_paise: string | number;
+          entry_count: number | string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'savings_goal_monthly_totals_goal_id_fkey';
+            columns: ['goal_id'];
+            referencedRelation: 'savings_goals';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      subscription_payment_summaries: {
+        Row: {
+          subscription_id: string;
+          user_id: string;
+          total_paid_paise: string | number;
+          payment_count: number | string;
+          last_paid_date: string | null;
+          last_billing_period_date: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'subscription_payment_summaries_subscription_id_fkey';
+            columns: ['subscription_id'];
+            referencedRelation: 'subscriptions';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
     };
 
     Functions: {
@@ -480,4 +831,22 @@ export type CategoryUpdate = Database['public']['Tables']['categories']['Update'
 export type Budget = Database['public']['Tables']['budgets']['Row'];
 export type BudgetInsert = Database['public']['Tables']['budgets']['Insert'];
 export type BudgetUpdate = Database['public']['Tables']['budgets']['Update'];
+export type Transfer = Database['public']['Tables']['transfers']['Row'];
+export type TransferInsert = Database['public']['Tables']['transfers']['Insert'];
+export type TransferUpdate = Database['public']['Tables']['transfers']['Update'];
+export type SavingsGoal = Database['public']['Tables']['savings_goals']['Row'];
+export type SavingsGoalInsert = Database['public']['Tables']['savings_goals']['Insert'];
+export type SavingsGoalUpdate = Database['public']['Tables']['savings_goals']['Update'];
+export type SavingsGoalEntry = Database['public']['Tables']['savings_goal_entries']['Row'];
+export type SavingsGoalEntryInsert = Database['public']['Tables']['savings_goal_entries']['Insert'];
+export type SavingsGoalEntryUpdate = Database['public']['Tables']['savings_goal_entries']['Update'];
+export type SavingsGoalSummary = Database['public']['Views']['savings_goal_summaries']['Row'];
+export type SavingsGoalMonthlyTotal = Database['public']['Views']['savings_goal_monthly_totals']['Row'];
+export type Subscription = Database['public']['Tables']['subscriptions']['Row'];
+export type SubscriptionInsert = Database['public']['Tables']['subscriptions']['Insert'];
+export type SubscriptionUpdate = Database['public']['Tables']['subscriptions']['Update'];
+export type SubscriptionPayment = Database['public']['Tables']['subscription_payments']['Row'];
+export type SubscriptionPaymentInsert = Database['public']['Tables']['subscription_payments']['Insert'];
+export type SubscriptionPaymentUpdate = Database['public']['Tables']['subscription_payments']['Update'];
+export type SubscriptionPaymentSummary = Database['public']['Views']['subscription_payment_summaries']['Row'];
 
