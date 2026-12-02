@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Coins, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
+import { CoinsightLogo } from "@/components/brand/coinsight-logo";
 import type { FinancialGoalKey, Profile } from "@/src/types/database.types";
 import { StepIndicator } from "@/components/onboarding/step-indicator";
 import { StepPersonalInfo } from "@/components/onboarding/step-personal-info";
@@ -44,19 +45,14 @@ export function OnboardingWizard({
       <header className="flex h-16 w-full items-center justify-between border-b border-border/60 bg-background/60 px-4 backdrop-blur-md sm:px-8">
         <Link
           href="/dashboard"
-          className="flex items-center gap-2.5 transition-opacity hover:opacity-90"
+          className="inline-flex items-center transition-opacity hover:opacity-90"
         >
-          <div className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-brand-secondary text-primary-foreground shadow-md shadow-primary/25">
-            <Coins className="size-5" aria-hidden="true" />
-          </div>
-          <div className="flex flex-col">
-            <span className="font-heading text-base font-bold tracking-tight text-foreground">
-              Coinsight
-            </span>
-            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-              Onboarding
-            </span>
-          </div>
+          <CoinsightLogo
+            size="lg"
+            subtitle="Onboarding"
+            subtitleUppercase
+            wordmarkClassName="font-bold"
+          />
         </Link>
 
         <div className="flex items-center gap-3">

@@ -12,10 +12,10 @@ import {
   PiggyBank,
   Settings,
   Tags,
-  TrendingUp,
   User,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CoinsightLogo } from "@/components/brand/coinsight-logo";
 
 interface NavItem {
   label: string;
@@ -83,19 +83,13 @@ export function DashboardSidebarContent({
         <Link
           href="/dashboard"
           onClick={onNavigate}
-          className="inline-flex items-center gap-2.5 rounded-lg text-sm font-semibold tracking-tight text-sidebar-foreground outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/50"
+          className="inline-flex items-center rounded-lg text-sidebar-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-sidebar-ring/50"
         >
-          <span className="flex size-8 items-center justify-center rounded-lg border border-primary/30 bg-primary/15 text-primary shadow-2xs">
-            <TrendingUp className="size-4" aria-hidden="true" />
-          </span>
-          <div className="flex flex-col">
-            <span className="text-sm font-semibold leading-none tracking-tight">
-              Coinsight
-            </span>
-            <span className="mt-1 text-[10px] font-medium text-muted-foreground">
-              Personal Finance OS
-            </span>
-          </div>
+          <CoinsightLogo
+            size="md"
+            subtitle="Personal Finance OS"
+            wordmarkClassName="text-sm"
+          />
         </Link>
 
         <div className="space-y-1">

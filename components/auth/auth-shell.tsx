@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ShieldCheck, TrendingUp } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { CoinsightLogo } from "@/components/brand/coinsight-logo";
 
 interface AuthShellProps {
   title: string;
@@ -25,14 +26,9 @@ export function AuthShell({
       <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-border bg-background/75 px-6 backdrop-blur-md lg:px-10">
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 rounded-md text-sm font-semibold tracking-tight text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          className="inline-flex items-center rounded-md text-foreground outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring/40"
         >
-          <span className="flex size-8 items-center justify-center rounded-lg border border-primary/30 bg-primary/15 text-primary shadow-2xs">
-            <TrendingUp className="size-4" aria-hidden="true" />
-          </span>
-          <span className="text-base font-semibold tracking-tight">
-            Coinsight
-          </span>
+          <CoinsightLogo size="md" />
         </Link>
 
         <div className="flex items-center gap-3">

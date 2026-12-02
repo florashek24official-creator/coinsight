@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 56" fill="none">
+  <defs>
+    <linearGradient id="bg-wm-dark" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#151D32"/>
+      <stop offset="100%" stop-color="#080B12"/>
+    </linearGradient>
+    <linearGradient id="rim-wm-dark" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B0A4FF" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#42D6C5" stop-opacity="0.35"/>
+    </linearGradient>
+    <linearGradient id="coin-wm-dark" x1="8" y1="8" x2="36" y2="40" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B0A4FF"/>
+      <stop offset="52%" stop-color="#8B7CFF"/>
+      <stop offset="100%" stop-color="#60A5FA"/>
+    </linearGradient>
+    <linearGradient id="prism-wm-dark" x1="27" y1="18" x2="41" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#5EEAD4"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Mark (48x48 centered vertically at y=4) -->
+  <g transform="translate(4, 4) scale(0.09375)">
+    <rect x="12" y="12" width="488" height="488" rx="112" fill="url(#bg-wm-dark)"/>
+    <rect x="16" y="16" width="480" height="480" rx="108" stroke="url(#rim-wm-dark)" stroke-width="10"/>
+    <path
+      d="M 364.79 137.21 A 168 168 0 1 0 364.79 374.79 L 319.54 329.54 A 104 104 0 1 1 319.54 182.46 Z"
+      fill="url(#coin-wm-dark)"
+    />
+    <rect
+      x="308"
+      y="204"
+      width="104"
+      height="104"
+      rx="14"
+      transform="rotate(45 360 256)"
+      fill="url(#prism-wm-dark)"
+    />
+    <circle cx="360" cy="256" r="18" fill="#0B101C"/>
+  </g>
+
+  <!-- Wordmark -->
+  <text
+    x="66"
+    y="37"
+    fill="#F4F5FA"
+    font-family="Inter, Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="27"
+    font-weight="700"
+    letter-spacing="-0.03em"
+  >Coin<tspan fill="#9D8FFF" font-weight="600">sight</tspan></text>
+</svg>
