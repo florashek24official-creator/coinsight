@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import Link from "next/link";
-import { TrendingUp } from "lucide-react";
+import { CoinsightLogo } from "@/components/brand/coinsight-logo";
 
 function emptySubscribe() {
   return () => {};
@@ -27,13 +27,10 @@ export function Footer() {
           <div className="flex flex-col items-center gap-2 sm:items-start">
             <Link
               href="/"
-              className="inline-flex items-center gap-2 text-foreground font-semibold"
+              className="inline-flex items-center text-foreground transition-opacity hover:opacity-90"
               aria-label="Coinsight Home"
             >
-              <span className="flex size-7 items-center justify-center rounded-lg border border-primary/30 bg-primary/15 text-primary">
-                <TrendingUp className="size-3.5" aria-hidden="true" />
-              </span>
-              <span>Coinsight</span>
+              <CoinsightLogo size="sm" />
             </Link>
             <p className="text-xs text-muted-foreground text-center sm:text-left">
               Personal finance intelligence and cash flow clarity for India.

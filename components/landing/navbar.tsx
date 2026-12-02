@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { TrendingUp, Menu, X, ArrowRight } from "lucide-react";
+import { Menu, X, ArrowRight } from "lucide-react";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
+import { CoinsightLogo } from "@/components/brand/coinsight-logo";
 
 interface NavbarProps {
   isAuthenticated: boolean;
@@ -50,13 +51,10 @@ export function Navbar({ isAuthenticated }: NavbarProps) {
         {/* Logo */}
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 rounded-md text-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+          className="inline-flex items-center rounded-md text-foreground transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
           aria-label="Coinsight Home"
         >
-          <span className="flex size-8 items-center justify-center rounded-lg border border-primary/30 bg-primary/15 text-primary shadow-2xs">
-            <TrendingUp className="size-4" aria-hidden="true" />
-          </span>
-          <span className="text-base font-semibold tracking-tight">Coinsight</span>
+          <CoinsightLogo size="md" />
         </Link>
 
         {/* Desktop Navigation Links */}

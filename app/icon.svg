@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <style>
+    .badge-bg { fill: url(#bg-light); }
+    .badge-rim { stroke: #6D5CE8; stroke-opacity: 0.22; }
+    .coin-arc { fill: url(#coin-light); }
+    .insight-prism { fill: url(#prism-light); }
+    .focal-dot { fill: #FFFFFF; }
+
+    @media (prefers-color-scheme: dark) {
+      .badge-bg { fill: url(#bg-dark); }
+      .badge-rim { stroke: url(#rim-dark); stroke-opacity: 1; }
+      .coin-arc { fill: url(#coin-dark); }
+      .insight-prism { fill: url(#prism-dark); }
+      .focal-dot { fill: #0B101C; }
+    }
+  </style>
+  <defs>
+    <!-- Light theme gradients -->
+    <linearGradient id="bg-light" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#EEF1FA"/>
+    </linearGradient>
+    <linearGradient id="coin-light" x1="88" y1="92" x2="364" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4B38D8"/>
+      <stop offset="55%" stop-color="#6D5CE8"/>
+      <stop offset="100%" stop-color="#3B82F6"/>
+    </linearGradient>
+    <linearGradient id="prism-light" x1="292" y1="188" x2="428" y2="324" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0D9488"/>
+      <stop offset="100%" stop-color="#14B8A6"/>
+    </linearGradient>
+
+    <!-- Dark theme gradients -->
+    <linearGradient id="bg-dark" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#151D32"/>
+      <stop offset="55%" stop-color="#0C111E"/>
+      <stop offset="100%" stop-color="#080B12"/>
+    </linearGradient>
+    <linearGradient id="rim-dark" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B0A4FF" stop-opacity="0.48"/>
+      <stop offset="50%" stop-color="#8B7CFF" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#42D6C5" stop-opacity="0.38"/>
+    </linearGradient>
+    <linearGradient id="coin-dark" x1="88" y1="92" x2="364" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#B0A4FF"/>
+      <stop offset="52%" stop-color="#8B7CFF"/>
+      <stop offset="100%" stop-color="#60A5FA"/>
+    </linearGradient>
+    <linearGradient id="prism-dark" x1="292" y1="188" x2="428" y2="324" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#5EEAD4"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Adaptive squircle badge -->
+  <rect class="badge-bg" x="12" y="12" width="488" height="488" rx="112"/>
+  <rect class="badge-rim" x="16" y="16" width="480" height="480" rx="108" stroke-width="10"/>
+
+  <!-- Precision Architectural "C" Coin Ring -->
+  <path
+    class="coin-arc"
+    d="M 364.79 137.21 A 168 168 0 1 0 364.79 374.79 L 319.54 329.54 A 104 104 0 1 1 319.54 182.46 Z"
+  />
+
+  <!-- Faceted Insight Prism -->
+  <rect
+    class="insight-prism"
+    x="308"
+    y="204"
+    width="104"
+    height="104"
+    rx="14"
+    transform="rotate(45 360 256)"
+  />
+
+  <!-- Optical focal aperture -->
+  <circle class="focal-dot" cx="360" cy="256" r="18"/>
+</svg>
