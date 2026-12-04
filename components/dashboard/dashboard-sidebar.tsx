@@ -5,12 +5,13 @@ import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
   BarChart3,
+  Briefcase,
   CalendarSync,
   CreditCard,
+  Landmark,
   LayoutDashboard,
   PieChart,
   PiggyBank,
-  Settings,
   Tags,
   User,
 } from "lucide-react";
@@ -21,50 +22,98 @@ interface NavItem {
   label: string;
   href: string;
   icon: typeof LayoutDashboard;
-  badge?: string;
 }
 
-const PRIMARY_NAV: NavItem[] = [
+interface NavGroup {
+  title: string;
+  items: NavItem[];
+}
+
+const NAV_GROUPS: NavGroup[] = [
   {
-    label: "Overview",
-    href: "/dashboard",
-    icon: LayoutDashboard,
+    title: "Overview",
+    items: [
+      {
+        label: "Dashboard",
+        href: "/dashboard",
+        icon: LayoutDashboard,
+      },
+    ],
   },
   {
-    label: "Transactions",
-    href: "/transactions",
-    icon: ArrowLeftRight,
+    title: "Money",
+    items: [
+      {
+        label: "Transactions",
+        href: "/transactions",
+        icon: ArrowLeftRight,
+      },
+      {
+        label: "Accounts",
+        href: "/accounts",
+        icon: CreditCard,
+      },
+    ],
   },
   {
-    label: "Accounts & Cards",
-    href: "/accounts",
-    icon: CreditCard,
+    title: "Planning",
+    items: [
+      {
+        label: "Budgets",
+        href: "/budgets",
+        icon: PieChart,
+      },
+      {
+        label: "Savings Goals",
+        href: "/savings-goals",
+        icon: PiggyBank,
+      },
+      {
+        label: "Subscriptions",
+        href: "/subscriptions",
+        icon: CalendarSync,
+      },
+      {
+        label: "Loans & Debts",
+        href: "/loans",
+        icon: Landmark,
+      },
+    ],
   },
   {
-    label: "Categories",
-    href: "/categories",
-    icon: Tags,
+    title: "Financial Life",
+    items: [
+      {
+        label: "Income & Benefits",
+        href: "/employment",
+        icon: Briefcase,
+      },
+    ],
   },
   {
-    label: "Budgets",
-    href: "/budgets",
-    icon: PieChart,
+    title: "Insights",
+    items: [
+      {
+        label: "Cash Flow",
+        href: "/cash-flow",
+        icon: BarChart3,
+      },
+    ],
   },
   {
-    label: "Savings Goals",
-    href: "/savings-goals",
-    icon: PiggyBank,
-  },
-  {
-    label: "Subscriptions",
-    href: "/subscriptions",
-    icon: CalendarSync,
-  },
-  {
-    label: "Cash Flow Analytics",
-    href: "/dashboard#analytics",
-    icon: BarChart3,
-    badge: "Soon",
+    title: "Settings",
+    items: [
+      {
+        label: "Categories",
+        href: "/categories",
+        icon: Tags,
+      },
+      {
+        label: "Profile & Preferences",
+        href: "/settings/profile",
+        icon: User,
+      },
+    ],
   },
 ];
 
@@ -78,8 +127,8 @@ export function DashboardSidebarContent({
   const pathname = usePathname();
 
   return (
-    <div className="flex h-full flex-col justify-between bg-sidebar text-sidebar-foreground">
-      <div className="space-y-6 p-5">
+    <div className="flex h-full flex-col justify-between overflow-y-auto bg-sidebar text-sidebar-foreground">
+      <div className="space-y-5 p-5">
         <Link
           href="/dashboard"
           onClick={onNavigate}
@@ -87,100 +136,56 @@ export function DashboardSidebarContent({
         >
           <CoinsightLogo
             size="md"
-            subtitle="Personal Finance OS"
+            subtitle="Personal Finance"
             wordmarkClassName="text-sm"
           />
         </Link>
 
-        <div className="space-y-1">
-          <p className="px-2.5 pb-1.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
-            Workspace
-          </p>
-          <nav aria-label="Main navigation" className="space-y-1">
-            {PRIMARY_NAV.map((item) => {
-              const Icon = item.icon;
-              const isActive =
-                item.href === "/dashboard"
-                  ? pathname === "/dashboard"
-                  : pathname === item.href ||
-                    (item.href !== "/dashboard" &&
-                      !item.href.includes("#") &&
-                      pathname.startsWith(item.href));
+        <nav aria-label="Main navigation" className="space-y-4">
+          {NAV_GROUPS.map((group) => (
+            <div key={group.title} className="space-y-1">
+              <p className="px-2.5 pb-0.5 text-[10px] font-semibold tracking-wider text-muted-foreground/80 uppercase">
+                {group.title}
+              </p>
+              <div className="space-y-0.5">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive =
+                    item.href === "/dashboard"
+                      ? pathname === "/dashboard"
+                      : pathname === item.href ||
+                        pathname.startsWith(`${item.href}/`);
 
-              return (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  onClick={onNavigate}
-                  aria-current={isActive ? "page" : undefined}
-                  className={cn(
-                    "group flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/50",
-                    isActive
-                      ? "border border-primary/25 bg-sidebar-accent text-foreground shadow-2xs"
-                      : "border border-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
-                  )}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <Icon
+                  return (
+                    <Link
+                      key={item.label}
+                      href={item.href}
+                      onClick={onNavigate}
+                      aria-current={isActive ? "page" : undefined}
                       className={cn(
-                        "size-4 transition-colors",
+                        "group flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/50",
                         isActive
-                          ? "text-primary"
-                          : "text-muted-foreground group-hover:text-foreground"
+                          ? "border border-primary/25 bg-sidebar-accent text-foreground shadow-2xs"
+                          : "border border-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
                       )}
-                      aria-hidden="true"
-                    />
-                    <span>{item.label}</span>
-                  </span>
-                  {item.badge ? (
-                    <span className="rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-normal text-muted-foreground">
-                      {item.badge}
-                    </span>
-                  ) : null}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="space-y-1">
-          <p className="px-2.5 pb-1.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
-            Preferences
-          </p>
-          <Link
-            href="/settings/profile"
-            onClick={onNavigate}
-            aria-current={pathname === "/settings/profile" ? "page" : undefined}
-            className={cn(
-              "group flex items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/50",
-              pathname === "/settings/profile"
-                ? "border-primary/25 bg-sidebar-accent text-foreground shadow-2xs"
-                : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
-            )}
-          >
-            <User
-              className={cn(
-                "size-4 transition-colors",
-                pathname === "/settings/profile"
-                  ? "text-primary"
-                  : "text-muted-foreground group-hover:text-foreground"
-              )}
-              aria-hidden="true"
-            />
-            <span>Profile Settings</span>
-          </Link>
-          <Link
-            href="/dashboard#settings"
-            onClick={onNavigate}
-            className="group flex items-center gap-2.5 rounded-xl border border-transparent px-3 py-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring/50"
-          >
-            <Settings
-              className="size-4 text-muted-foreground transition-colors group-hover:text-foreground"
-              aria-hidden="true"
-            />
-            <span>Workspace Settings</span>
-          </Link>
-        </div>
+                    >
+                      <Icon
+                        className={cn(
+                          "size-4 shrink-0 transition-colors",
+                          isActive
+                            ? "text-primary"
+                            : "text-muted-foreground group-hover:text-foreground"
+                        )}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </nav>
       </div>
     </div>
   );
@@ -190,7 +195,7 @@ export function DashboardSidebar() {
   return (
     <aside
       aria-label="Sidebar"
-      className="hidden w-64 shrink-0 border-r border-sidebar-border bg-sidebar lg:block"
+      className="hidden w-64 shrink-0 border-r border-sidebar-border bg-sidebar shadow-[1px_0_12px_rgba(15,23,42,0.03)] dark:shadow-none lg:block"
     >
       <div className="sticky top-0 h-svh">
         <DashboardSidebarContent />

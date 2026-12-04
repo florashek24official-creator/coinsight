@@ -4,7 +4,6 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
-  ArrowUpDown,
   CalendarSync,
   Plus,
   RefreshCw,
@@ -41,11 +40,11 @@ interface SubscriptionsViewProps {
 }
 
 const SORT_LABELS: Record<SubscriptionSortOption, string> = {
-  next_billing_asc: "Nearest Billing Date",
-  monthly_cost_desc: "Highest Monthly Cost",
-  amount_desc: "Highest Billing Amount",
-  name_asc: "Name (A–Z)",
-  status_asc: "Status Order",
+  next_billing_asc: "Next Billing",
+  monthly_cost_desc: "Highest Monthly",
+  amount_desc: "Highest Amount",
+  name_asc: "A to Z",
+  status_asc: "Status",
 };
 
 const STATUS_PRIORITY: Record<string, number> = {
@@ -161,48 +160,42 @@ export function SubscriptionsView({ initialData }: SubscriptionsViewProps) {
     data.overview.trialSubscriptionsCount;
 
   return (
-    <div className="space-y-6">
-      {/* Top Action Bar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <span>
-            Timezone:{" "}
-            <strong className="font-mono text-foreground">
-              {data.overview.timezone}
-            </strong>
-          </span>
-          <span>•</span>
-          <span>
-            Today:{" "}
-            <strong className="font-mono text-foreground">
-              {data.overview.todayDateStr}
-            </strong>
-          </span>
+    <div className="space-y-5">
+      {/* Clean Single SaaS Header */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground">
+            Subscriptions
+          </h1>
+          <p className="text-xs text-muted-foreground">
+            {data.overview.activeSubscriptionsCount} active • {data.overview.upcoming30DaysCount} due in 30 days
+          </p>
         </div>
 
-        <div className="flex items-center gap-2.5 self-end sm:self-center">
+        <div className="flex items-center gap-2">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={refreshData}
             disabled={isRefreshing}
-            className="gap-1.5"
+            className="h-9 w-9 p-0"
+            title="Refresh"
+            aria-label="Refresh subscriptions"
           >
             <RefreshCw
               className={cn("size-3.5", isRefreshing && "animate-spin")}
             />
-            Refresh
           </Button>
 
           <Button
             type="button"
             size="sm"
             onClick={() => setIsCreateOpen(true)}
-            className="gap-1.5"
+            className="h-9 gap-1.5 text-xs shadow-sm"
           >
             <Plus className="size-4" />
-            Add Subscription
+            <span>Add Subscription</span>
           </Button>
         </div>
       </div>
@@ -315,12 +308,9 @@ export function SubscriptionsView({ initialData }: SubscriptionsViewProps) {
                 )
               }
             >
-              <SelectTrigger className="h-8 w-full sm:w-52 text-xs">
-                <SelectValue placeholder="Sort subscriptions">
-                  <div className="flex items-center gap-1.5 text-xs">
-                    <ArrowUpDown className="size-3 text-muted-foreground" />
-                    <span className="truncate">{SORT_LABELS[sortBy]}</span>
-                  </div>
+              <SelectTrigger className="h-8 w-full sm:w-40 text-xs">
+                <SelectValue placeholder="Sort">
+                  <span className="truncate text-xs">{SORT_LABELS[sortBy]}</span>
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>

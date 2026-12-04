@@ -2,17 +2,19 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Calendar,
   ChevronDown,
   LogOut,
   Menu,
-  ShieldCheck,
+  Search,
   User,
 } from "lucide-react";
 import { logoutAction } from "@/lib/auth/actions";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { DashboardSidebarContent } from "@/components/dashboard/dashboard-sidebar";
+import { GlobalCommandLauncher } from "@/components/navigation/global-command-launcher";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -60,20 +62,37 @@ function getInitials(name: string | null | undefined, email: string | undefined)
   return localPart.slice(0, 2).toUpperCase() || "CS";
 }
 
+const ROUTE_LABELS: Array<{ prefix: string; label: string }> = [
+  { prefix: "/cash-flow", label: "Cash Flow" },
+  { prefix: "/employment", label: "Income & Benefits" },
+  { prefix: "/transactions", label: "Transactions" },
+  { prefix: "/accounts", label: "Accounts" },
+  { prefix: "/categories", label: "Categories" },
+  { prefix: "/budgets", label: "Budgets" },
+  { prefix: "/savings-goals", label: "Savings Goals" },
+  { prefix: "/subscriptions", label: "Upcoming Payments" },
+  { prefix: "/loans", label: "Loans & Debts" },
+  { prefix: "/settings/profile", label: "Profile & Preferences" },
+];
+
 export function DashboardHeader({
   userEmail,
   userId,
-  userRole,
   userName,
   userAvatarUrl,
   onboardingCompleted,
 }: DashboardHeaderProps) {
+  const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [launcherOpen, setLauncherOpen] = useState(false);
   const displayName = userName || userEmail || "Authenticated User";
   const initials = getInitials(userName, userEmail);
+  const currentSectionLabel =
+    ROUTE_LABELS.find((item) => pathname?.startsWith(item.prefix))?.label ??
+    "Overview";
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-background/80 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-card/90 px-4 shadow-2xs backdrop-blur-md dark:bg-background/80 dark:shadow-none sm:px-6 lg:px-8">
       <div className="flex items-center gap-3">
         <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
           <SheetTrigger
@@ -105,16 +124,36 @@ export function DashboardHeader({
         </Sheet>
 
         <div className="flex items-center gap-2 text-xs sm:text-sm">
-          <span className="font-medium text-muted-foreground">Workspace</span>
+          <Link
+            href="/dashboard"
+            className="font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Workspace
+          </Link>
           <span className="text-muted-foreground/50" aria-hidden="true">
             /
           </span>
-          <span className="font-semibold text-foreground">Overview</span>
+          <span className="font-semibold text-foreground">
+            {currentSectionLabel}
+          </span>
         </div>
       </div>
 
-      <div className="flex items-center gap-2.5 sm:gap-3">
-        <div className="hidden items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-muted-foreground md:inline-flex">
+      <div className="flex items-center gap-2 sm:gap-2.5">
+        <button
+          type="button"
+          onClick={() => setLauncherOpen(true)}
+          className="inline-flex h-8 items-center gap-2 rounded-lg border border-border bg-card/70 px-2.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          aria-label="Open quick action launcher (Ctrl+K)"
+        >
+          <Search className="size-3.5 text-primary" aria-hidden="true" />
+          <span className="hidden sm:inline">Quick Actions</span>
+          <kbd className="hidden rounded border border-border/80 bg-background/70 px-1.5 py-0.5 font-mono text-[10px] md:inline">
+            Ctrl+K
+          </kbd>
+        </button>
+
+        <div className="hidden items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-xs text-muted-foreground lg:inline-flex">
           <Calendar className="size-3.5 text-primary" aria-hidden="true" />
           <span>Current Period</span>
         </div>
@@ -208,6 +247,10 @@ export function DashboardHeader({
         </DropdownMenu>
 
       </div>
+      <GlobalCommandLauncher
+        open={launcherOpen}
+        onOpenChange={setLauncherOpen}
+      />
     </header>
   );
 }

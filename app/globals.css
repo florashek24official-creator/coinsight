@@ -53,43 +53,45 @@
 }
 
 :root {
-  --background: oklch(0.985 0.002 260);
-  --surface-secondary: oklch(0.965 0.004 260);
-  --foreground: oklch(0.145 0.015 260);
-  --card: rgba(255, 255, 255, 0.85);
-  --card-foreground: oklch(0.145 0.015 260);
+  --background: #f2f5f9;
+  --surface-secondary: #e8edf5;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
   --popover: #ffffff;
-  --popover-foreground: oklch(0.145 0.015 260);
-  --primary: #6d5ce8;
+  --popover-foreground: #0f172a;
+  --primary: #6354e6;
   --primary-foreground: #ffffff;
-  --secondary: oklch(0.955 0.006 260);
-  --secondary-foreground: oklch(0.205 0.015 260);
-  --muted: oklch(0.955 0.006 260);
-  --muted-foreground: #5e6678;
-  --accent: oklch(0.955 0.008 260);
-  --accent-foreground: oklch(0.205 0.015 260);
+  --secondary: #eaeef5;
+  --secondary-foreground: #1e293b;
+  --muted: #e8ecf4;
+  --muted-foreground: #525d73;
+  --accent: #edf0f7;
+  --accent-foreground: #0f172a;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: rgba(15, 23, 42, 0.09);
-  --input: rgba(15, 23, 42, 0.12);
-  --ring: #6d5ce8;
-  --chart-1: #6d5ce8;
-  --chart-2: #14b8a6;
+  --border: rgba(15, 23, 42, 0.1);
+  --input: rgba(15, 23, 42, 0.14);
+  --ring: #6354e6;
+  --chart-1: #6354e6;
+  --chart-2: #0d9488;
   --chart-3: #3b82f6;
   --chart-4: #f59e0b;
   --chart-5: #ec4899;
   --radius: 0.625rem;
-  --sidebar: #f4f6fb;
-  --sidebar-foreground: oklch(0.145 0.015 260);
-  --sidebar-primary: #6d5ce8;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0f172a;
+  --sidebar-primary: #6354e6;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: rgba(109, 92, 232, 0.08);
-  --sidebar-accent-foreground: oklch(0.145 0.015 260);
-  --sidebar-border: rgba(15, 23, 42, 0.08);
-  --sidebar-ring: #6d5ce8;
-  --glass-surface: rgba(255, 255, 255, 0.78);
-  --glass-border: rgba(15, 23, 42, 0.08);
-  --glass-highlight: rgba(255, 255, 255, 0.9);
-  --brand-primary: #6d5ce8;
+  --sidebar-accent: rgba(99, 84, 230, 0.1);
+  --sidebar-accent-foreground: #4f46e5;
+  --sidebar-border: rgba(15, 23, 42, 0.09);
+  --sidebar-ring: #6354e6;
+  --glass-surface: rgba(255, 255, 255, 0.96);
+  --glass-border: rgba(15, 23, 42, 0.09);
+  --glass-highlight: rgba(255, 255, 255, 0.95);
+  --glass-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -6px rgba(15, 23, 42, 0.06);
+  --glass-subtle-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+  --brand-primary: #6354e6;
   --brand-secondary: #0d9488;
 }
 
@@ -129,6 +131,8 @@
   --glass-surface: rgba(255, 255, 255, 0.04);
   --glass-border: rgba(255, 255, 255, 0.08);
   --glass-highlight: rgba(255, 255, 255, 0.07);
+  --glass-shadow: none;
+  --glass-subtle-shadow: none;
   --brand-primary: #8b7cff;
   --brand-secondary: #42d6c5;
 }
@@ -149,13 +153,15 @@
   .glass-card {
     background-color: var(--glass-surface);
     border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
   }
 
   .glass-subtle {
-    background-color: color-mix(in srgb, var(--glass-surface) 75%, transparent);
+    background-color: color-mix(in srgb, var(--glass-surface) 82%, transparent);
     border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-subtle-shadow);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
   }
@@ -163,15 +169,42 @@
   .fintech-ambient {
     background-image:
       radial-gradient(
-        circle at 15% 0%,
-        color-mix(in srgb, var(--brand-primary) 10%, transparent) 0%,
+        circle at 12% 0%,
+        color-mix(in srgb, var(--brand-primary) 11%, transparent) 0%,
         transparent 45%
       ),
       radial-gradient(
-        circle at 85% 5%,
-        color-mix(in srgb, var(--brand-secondary) 7%, transparent) 0%,
+        circle at 88% 5%,
+        color-mix(in srgb, var(--brand-secondary) 8%, transparent) 0%,
         transparent 40%
       );
+  }
+
+  .ai-shimmer-line {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--brand-primary) 85%, transparent) 35%,
+      color-mix(in srgb, var(--brand-secondary) 85%, transparent) 65%,
+      transparent 100%
+    );
+    background-size: 200% 100%;
+    animation: ai-sweep 4s ease-in-out infinite;
+  }
+}
+
+@keyframes ai-sweep {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-shimmer-line {
+    animation: none;
   }
 }
 

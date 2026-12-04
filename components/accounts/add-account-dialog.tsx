@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useState } from "react";
-import { Building2, CreditCard, HelpCircle, Loader2, Plus, Wallet } from "lucide-react";
+import { Building2, ChevronDown, ChevronUp, CreditCard, HelpCircle, Loader2, Plus, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -43,6 +43,14 @@ export function AddAccountDialog({
   const [state, formAction, isPending] = useActionState(createAccountAction, initialState);
   const [accountType, setAccountType] = useState<AccountType>("bank");
   const [openingBalance, setOpeningBalance] = useState<string>("0");
+  const [showOptional, setShowOptional] = useState<boolean>(false);
+
+  const accountTypeHelp: Record<AccountType, string> = {
+    bank: "Everyday savings, salary, or checking bank account.",
+    credit_card: "Spend now and pay the bill later. Balance counts as money you owe.",
+    cash: "Physical cash in your wallet or kept at home.",
+    wallet: "Prepaid or digital wallet like Paytm, PhonePe, or Amazon Pay.",
+  };
 
   useEffect(() => {
     if (state.status === "success") {
@@ -159,19 +167,9 @@ export function AddAccountDialog({
                 </SelectItem>
               </SelectContent>
             </Select>
-          </div>
-
-          {/* Institution (Optional) */}
-          <div className="space-y-1.5">
-            <Label htmlFor="institution" className="text-xs font-medium">
-              Financial Institution / Issuer <span className="text-muted-foreground font-normal">(Optional)</span>
-            </Label>
-            <Input
-              id="institution"
-              name="institution"
-              placeholder="e.g. State Bank of India, ICICI Bank, Axis"
-              maxLength={100}
-            />
+            <p className="text-[11px] text-muted-foreground">
+              {accountTypeHelp[accountType]}
+            </p>
           </div>
 
           {/* Opening Balance */}
@@ -215,17 +213,48 @@ export function AddAccountDialog({
             )}
           </div>
 
-          {/* Notes (Optional) */}
-          <div className="space-y-1.5">
-            <Label htmlFor="notes" className="text-xs font-medium">
-              Notes <span className="text-muted-foreground font-normal">(Optional)</span>
-            </Label>
-            <Input
-              id="notes"
-              name="notes"
-              placeholder="e.g. Primary salary account, linked to UPI"
-              maxLength={255}
-            />
+          {/* Collapsible Optional Fields */}
+          <div className="space-y-3">
+            <button
+              type="button"
+              onClick={() => setShowOptional((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+            >
+              {showOptional ? (
+                <ChevronUp className="size-3.5" />
+              ) : (
+                <ChevronDown className="size-3.5" />
+              )}
+              More details (Optional)
+            </button>
+
+            {showOptional && (
+              <div className="space-y-3 rounded-lg border border-border/60 bg-muted/20 p-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="institution" className="text-xs font-medium">
+                    Bank / Card Issuer
+                  </Label>
+                  <Input
+                    id="institution"
+                    name="institution"
+                    placeholder="e.g. State Bank of India, ICICI Bank, Axis"
+                    maxLength={100}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="notes" className="text-xs font-medium">
+                    Notes
+                  </Label>
+                  <Input
+                    id="notes"
+                    name="notes"
+                    placeholder="e.g. Primary salary account, linked to UPI"
+                    maxLength={255}
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           <DialogFooter className="pt-2">

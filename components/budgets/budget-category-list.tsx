@@ -2,8 +2,6 @@
 
 import * as React from "react";
 import {
-  AlertCircle,
-  Plus,
   Search,
   SearchX,
   SlidersHorizontal,
@@ -46,10 +44,10 @@ interface BudgetCategoryListProps {
 }
 
 const SORT_LABELS: Record<BudgetSortOption, string> = {
-  utilization_desc: "Utilization: Highest First",
-  spent_desc: "Spent: Highest First",
-  allocated_desc: "Budget: Highest First",
-  name_asc: "Category: A to Z",
+  utilization_desc: "Highest %",
+  spent_desc: "Most Spent",
+  allocated_desc: "Largest Budget",
+  name_asc: "A to Z",
 };
 
 export function BudgetCategoryList({
@@ -234,28 +232,25 @@ export function BudgetCategoryList({
         </div>
       )}
 
-      {/* Unbudgeted Spending Callout (if user spent in categories that don't have a budget this month) */}
+      {/* Unbudgeted Spending Callout */}
       {unbudgetedCategories.length > 0 && (
-        <div className="rounded-2xl border border-border/70 bg-card/45 p-4 sm:p-5">
-          <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
-            <div className="flex items-start gap-2.5">
-              <AlertCircle className="mt-0.5 size-4 shrink-0 text-amber-500" />
-              <div>
-                <h3 className="text-xs font-semibold text-foreground sm:text-sm">
-                  Unbudgeted Category Spending ({unbudgetedCategories.length})
-                </h3>
-                <p className="text-[11px] text-muted-foreground">
-                  These expense categories have recorded spending this month without a monthly budget limit.
-                </p>
-              </div>
+        <div className="glass-card rounded-2xl p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h3 className="text-xs font-semibold text-foreground sm:text-sm">
+                Unbudgeted Spending ({unbudgetedCategories.length})
+              </h3>
+              <p className="text-[11px] text-muted-foreground">
+                Categories with spending this month but no limit set
+              </p>
             </div>
           </div>
 
-          <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
             {unbudgetedCategories.map((item) => (
               <div
                 key={item.categoryId}
-                className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-background/50 px-3.5 py-2.5 text-xs"
+                className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-background/60 px-3 py-2 text-xs"
               >
                 <div className="flex min-w-0 items-center gap-2.5">
                   <span
@@ -272,8 +267,7 @@ export function BudgetCategoryList({
                       {item.categoryName}
                     </p>
                     <p className="font-mono text-[11px] text-muted-foreground">
-                      {formatPaiseToRupees(item.spentPaise)} ({item.transactionCount}{" "}
-                      {item.transactionCount === 1 ? "txn" : "txns"})
+                      {formatPaiseToRupees(item.spentPaise)}
                     </p>
                   </div>
                 </div>
@@ -284,9 +278,8 @@ export function BudgetCategoryList({
                     variant="outline"
                     size="sm"
                     onClick={() => onQuickCreateForCategory(item.categoryId)}
-                    className="h-7 shrink-0 gap-1 px-2.5 text-[11px]"
+                    className="h-7 shrink-0 px-2.5 text-[11px]"
                   >
-                    <Plus className="size-3" />
                     Set Limit
                   </Button>
                 )}

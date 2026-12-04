@@ -4,7 +4,6 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
-  ArrowUpDown,
   PiggyBank,
   Plus,
   RefreshCw,
@@ -42,12 +41,12 @@ interface SavingsGoalsViewProps {
 }
 
 const SORT_LABELS: Record<SavingsGoalSortOption, string> = {
-  progress_desc: "Highest Progress (%)",
-  saved_desc: "Highest Saved Amount",
-  target_desc: "Highest Target Amount",
-  target_date_asc: "Nearest Target Date",
-  created_desc: "Newest Created",
-  name_asc: "Name (A–Z)",
+  progress_desc: "Highest %",
+  saved_desc: "Most Saved",
+  target_desc: "Largest Target",
+  target_date_asc: "Nearest Date",
+  created_desc: "Newest",
+  name_asc: "A to Z",
 };
 
 export function SavingsGoalsView({ initialData }: SavingsGoalsViewProps) {
@@ -146,36 +145,42 @@ export function SavingsGoalsView({ initialData }: SavingsGoalsViewProps) {
     data.overview.completedGoalsCount;
 
   return (
-    <div className="space-y-6">
-      {/* Top Action Bar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-     
+    <div className="space-y-5">
+      {/* Clean Single SaaS Header */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground">
+            Savings Goals
+          </h1>
+          <p className="text-xs text-muted-foreground">
+            {data.overview.activeGoalsCount} active • {data.overview.completedGoalsCount} completed
+          </p>
         </div>
 
-        <div className="flex items-center gap-2.5 self-end sm:self-center">
+        <div className="flex items-center gap-2">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={refreshData}
             disabled={isRefreshing}
-            className="gap-1.5"
+            className="h-9 w-9 p-0"
+            title="Refresh"
+            aria-label="Refresh savings goals"
           >
             <RefreshCw
               className={cn("size-3.5", isRefreshing && "animate-spin")}
             />
-            Refresh
           </Button>
 
           <Button
             type="button"
             size="sm"
             onClick={() => setIsCreateOpen(true)}
-            className="gap-1.5"
+            className="h-9 gap-1.5 text-xs shadow-sm"
           >
             <Plus className="size-4" />
-            Create Goal
+            <span>Create Goal</span>
           </Button>
         </div>
       </div>
@@ -276,12 +281,9 @@ export function SavingsGoalsView({ initialData }: SavingsGoalsViewProps) {
                 setSortBy((val as SavingsGoalSortOption) ?? "progress_desc")
               }
             >
-              <SelectTrigger className="h-8 w-full sm:w-48 text-xs">
-                <SelectValue placeholder="Sort goals">
-                  <div className="flex items-center gap-1.5 text-xs">
-                    <ArrowUpDown className="size-3 text-muted-foreground" />
-                    <span className="truncate">{SORT_LABELS[sortBy]}</span>
-                  </div>
+              <SelectTrigger className="h-8 w-full sm:w-40 text-xs">
+                <SelectValue placeholder="Sort">
+                  <span className="truncate text-xs">{SORT_LABELS[sortBy]}</span>
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>

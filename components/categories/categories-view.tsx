@@ -163,19 +163,19 @@ export function CategoriesView({ initialData }: CategoriesViewProps) {
     activeTab === "income" ? "income" : "expense"
 
   return (
-    <div className="space-y-6">
-      {/* Top Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span>
-            Showing analytics for{" "}
-            <strong className="font-medium text-foreground">
-              {data.analytics.periodLabel}
-            </strong>
+    <div className="space-y-5">
+      {/* Clean Single SaaS Header */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground">
+            Categories
+          </h1>
+          <span className="rounded-lg border border-border/70 bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground">
+            {data.analytics.periodLabel}
           </span>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <Button
             type="button"
             variant="outline"
@@ -184,21 +184,22 @@ export function CategoriesView({ initialData }: CategoriesViewProps) {
               fetchUpdatedData(datePreset, customStartDate, customEndDate)
             }
             disabled={isRefreshing}
-            className="gap-1.5"
+            className="h-9 w-9 p-0"
+            title="Refresh"
+            aria-label="Refresh categories"
           >
             <RefreshCw
               className={cn("size-3.5", isRefreshing && "animate-spin")}
             />
-            Refresh
           </Button>
           <Button
             type="button"
             size="sm"
             onClick={() => setIsCreateOpen(true)}
-            className="gap-1.5"
+            className="h-9 gap-1.5 text-xs shadow-sm"
           >
             <Plus className="size-4" />
-            Add Category
+            <span>Add Category</span>
           </Button>
         </div>
       </div>

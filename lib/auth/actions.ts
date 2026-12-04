@@ -117,16 +117,26 @@ export async function loginAction(
     };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
-    email: parsed.data.email,
-    password: parsed.data.password,
-  });
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signInWithPassword({
+      email: parsed.data.email,
+      password: parsed.data.password,
+    });
 
-  if (error) {
+    if (error) {
+      return {
+        status: "error",
+        message: mapSupabaseAuthError(error.code, error.message, error.status),
+        email: parsed.data.email,
+      };
+    }
+  } catch (err) {
+    console.error("Unexpected loginAction error:", err);
     return {
       status: "error",
-      message: mapSupabaseAuthError(error.code, error.message, error.status),
+      message:
+        "Unable to reach the authentication service. Please check your connection and try again.",
       email: parsed.data.email,
     };
   }

@@ -1,3 +1,6 @@
+"use client";
+
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
@@ -5,6 +8,7 @@ import {
   Bell,
   Calendar,
   CalendarSync,
+  CheckCircle2,
   Plus,
   Sparkles,
 } from "lucide-react";
@@ -23,286 +27,319 @@ interface SubscriptionsWidgetProps {
   hasManageSubscriptionsPriority?: boolean;
 }
 
+type PaymentFilter = "all" | "urgent";
+
 export function SubscriptionsWidget({
   overview,
   upcomingSubscriptions,
   hasManageSubscriptionsPriority = false,
 }: SubscriptionsWidgetProps) {
+  const [filter, setFilter] = useState<PaymentFilter>("all");
+
   const hasActiveOrTrial =
     overview.activeSubscriptionsCount + overview.trialSubscriptionsCount > 0;
+
+  const urgentItems = useMemo(
+    () =>
+      upcomingSubscriptions.filter(
+        (sub) =>
+          sub.reminderEval.daysUntilNextBilling !== null &&
+          sub.reminderEval.daysUntilNextBilling <= 7
+      ),
+    [upcomingSubscriptions]
+  );
+
+  const visibleItems =
+    filter === "urgent" ? urgentItems : upcomingSubscriptions;
+
+  const hasUrgentAlerts =
+    overview.overduePaymentsCount > 0 || overview.activeReminderAlertsCount > 0;
 
   return (
     <section
       id="subscriptions"
-      aria-label="Subscriptions overview"
-      className="glass-card relative overflow-hidden rounded-2xl p-5 sm:p-6"
+      aria-label="Upcoming payments and subscriptions"
+      className={cn(
+        "glass-card relative flex h-full flex-col justify-between overflow-hidden rounded-2xl p-5 sm:p-6",
+        hasUrgentAlerts && "border-amber-500/30"
+      )}
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/45 to-transparent"
+        className={cn(
+          "pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r",
+          overview.overduePaymentsCount > 0
+            ? "from-rose-500/70 via-amber-500/50 to-transparent"
+            : "from-primary/65 via-teal-400/40 to-transparent"
+        )}
       />
 
-      {/* Section Header */}
-      <div className="flex flex-col justify-between gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-2.5">
-          <span className="flex size-8 items-center justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary">
-            <CalendarSync className="size-4" aria-hidden="true" />
-          </span>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-heading text-base font-semibold tracking-tight text-foreground sm:text-lg">
-                Recurring Subscriptions
-              </h2>
-              {hasManageSubscriptionsPriority && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
-                  <Sparkles className="size-2.5" />
-                  <span>Priority Focus</span>
-                </span>
-              )}
-              {(overview.activeReminderAlertsCount > 0 ||
-                overview.overduePaymentsCount > 0) && (
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium",
-                    overview.overduePaymentsCount > 0
-                      ? "border-rose-500/35 bg-rose-500/10 text-rose-500"
-                      : "border-amber-500/35 bg-amber-500/10 text-amber-500"
-                  )}
-                >
-                  {overview.overduePaymentsCount > 0 ? (
-                    <>
-                      <AlertTriangle className="size-2.5" />
-                      <span>{overview.overduePaymentsCount} Overdue</span>
-                    </>
-                  ) : (
-                    <>
-                      <Bell className="size-2.5" />
-                      <span>
-                        {overview.activeReminderAlertsCount} Due Soon
-                      </span>
-                    </>
-                  )}
-                </span>
-              )}
+      <div className="space-y-4">
+        {/* Header */}
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary">
+              <CalendarSync className="size-4.5" aria-hidden="true" />
+            </span>
+            <div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <h2 className="font-heading text-base font-semibold tracking-tight text-foreground">
+                  Upcoming Payments
+                </h2>
+                {hasManageSubscriptionsPriority && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
+                    <Sparkles className="size-2.5" />
+                    Focus
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Bills &amp; renewals due soon
+              </p>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Normalized monthly recurring commitments and upcoming renewal schedule.
-            </p>
           </div>
-        </div>
 
-        <Link
-          href="/subscriptions"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-primary transition-colors hover:text-primary/80"
-        >
-          <span>
-            {hasActiveOrTrial
-              ? "Manage Subscriptions"
-              : "Track Subscriptions"}
-          </span>
-          <ArrowRight className="size-3.5" aria-hidden="true" />
-        </Link>
-      </div>
-
-      {!hasActiveOrTrial ? (
-        <div className="mt-5 flex flex-col items-center justify-between gap-4 rounded-xl border border-dashed border-border/70 bg-background/35 p-6 text-center sm:flex-row sm:text-left">
-          <div className="space-y-1">
-            <p className="text-sm font-semibold text-foreground">
-              No active subscriptions tracked yet
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Add your streaming services, internet bills, software plans, or annual memberships to monitor upcoming renewal dates and normalized monthly costs.
-            </p>
-          </div>
           <Link
             href="/subscriptions"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border/70 bg-background/60 px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
           >
-            <Plus className="size-3.5" />
-            <span>Add Subscription</span>
+            <span>{hasActiveOrTrial ? "Manage" : "Add"}</span>
+            <ArrowRight className="size-3" aria-hidden="true" />
           </Link>
         </div>
-      ) : (
-        <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {/* Left Column: Normalized Cost Summary */}
-          <div className="flex flex-col justify-between rounded-xl border border-border/60 bg-background/45 p-4 space-y-4">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-muted-foreground">
-                  Monthly Recurring Cost (Est.)
-                </span>
-                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
-                  {overview.activeSubscriptionsCount} Active
-                </span>
-              </div>
 
-              <p className="font-mono text-2xl font-bold tracking-tight text-foreground tabular-nums">
-                {formatPaiseToRupees(
-                  overview.totalMonthlyRecurringCostPaiseText
-                )}
-                <span className="ml-1 text-xs font-normal text-muted-foreground">
-                  /mo
-                </span>
+        {/* Urgency Banner if Overdue or Due Soon */}
+        {hasUrgentAlerts && (
+          <div
+            className={cn(
+              "flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs",
+              overview.overduePaymentsCount > 0
+                ? "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                : "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+            )}
+          >
+            <span className="flex items-center gap-1.5 font-medium">
+              {overview.overduePaymentsCount > 0 ? (
+                <>
+                  <AlertTriangle className="size-3.5 shrink-0" />
+                  {overview.overduePaymentsCount} payment
+                  {overview.overduePaymentsCount > 1 ? "s" : ""} overdue
+                </>
+              ) : (
+                <>
+                  <Bell className="size-3.5 shrink-0" />
+                  {overview.activeReminderAlertsCount} payment
+                  {overview.activeReminderAlertsCount > 1 ? "s" : ""} due soon
+                </>
+              )}
+            </span>
+            <Link
+              href="/subscriptions"
+              className="text-[11px] font-semibold underline underline-offset-2 hover:opacity-80"
+            >
+              Review
+            </Link>
+          </div>
+        )}
+
+        {!hasActiveOrTrial ? (
+          <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border/70 bg-background/35 p-6 text-center">
+            <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <CalendarSync className="size-5" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-foreground">
+                No upcoming payments tracked
               </p>
-
-              <p className="text-[11px] text-muted-foreground">
-                Normalized estimate across active recurring subscriptions.
+              <p className="text-xs text-muted-foreground">
+                Add streaming plans, internet bills, or memberships to get reminded before they renew.
               </p>
             </div>
-
-            <div className="grid grid-cols-2 gap-2 border-t border-border/50 pt-3 text-xs">
-              <div>
-                <p className="text-[11px] text-muted-foreground">
-                  Annual Cost (Est.)
-                </p>
-                <p className="mt-0.5 font-mono font-semibold text-foreground tabular-nums">
-                  {formatPaiseToRupees(
-                    overview.estimatedAnnualRecurringCostPaiseText
-                  )}
-                  /yr
-                </p>
-              </div>
-              <div className="text-right">
+            <Link
+              href="/subscriptions"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+            >
+              <Plus className="size-3.5" />
+              <span>Add Payment</span>
+            </Link>
+          </div>
+        ) : (
+          <>
+            {/* Summary Strip */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="rounded-xl border border-border/60 bg-background/50 px-3 py-2.5">
                 <p className="text-[11px] text-muted-foreground">
                   Due Next 30 Days
                 </p>
-                <p className="mt-0.5 font-mono font-semibold text-primary tabular-nums">
-                  {formatPaiseToRupees(overview.upcoming30DaysTotalPaiseText)}{" "}
-                  <span className="text-[10px] font-normal text-muted-foreground">
+                <p className="mt-0.5 font-mono text-base font-bold text-primary tabular-nums">
+                  {formatPaiseToRupees(overview.upcoming30DaysTotalPaiseText)}
+                  <span className="ml-1 text-[11px] font-normal text-muted-foreground">
                     ({overview.upcoming30DaysCount})
+                  </span>
+                </p>
+              </div>
+              <div className="rounded-xl border border-border/60 bg-background/50 px-3 py-2.5">
+                <p className="text-[11px] text-muted-foreground">
+                  Monthly Recurring
+                </p>
+                <p className="mt-0.5 font-mono text-base font-bold text-foreground tabular-nums">
+                  {formatPaiseToRupees(
+                    overview.totalMonthlyRecurringCostPaiseText
+                  )}
+                  <span className="ml-0.5 text-[11px] font-normal text-muted-foreground">
+                    /mo
                   </span>
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-3 text-[11px] text-muted-foreground">
-              <span>
-                Free trials:{" "}
-                <strong className="font-mono text-foreground">
-                  {overview.trialSubscriptionsCount}
-                </strong>
+            {/* Interactive Filter Pills */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="inline-flex rounded-lg border border-border/60 bg-muted/40 p-0.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setFilter("all")}
+                  className={cn(
+                    "rounded-md px-2.5 py-1 font-medium transition-colors",
+                    filter === "all"
+                      ? "bg-background text-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  All ({upcomingSubscriptions.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilter("urgent")}
+                  className={cn(
+                    "rounded-md px-2.5 py-1 font-medium transition-colors",
+                    filter === "urgent"
+                      ? "bg-background text-foreground shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  Due in 7d ({urgentItems.length})
+                </button>
+              </div>
+              <span className="text-[11px] text-muted-foreground">
+                {overview.activeSubscriptionsCount} active
               </span>
-              {overview.trialMonthlyProjectedPaise > 0 && (
+            </div>
+
+            {/* Payment List */}
+            {visibleItems.length === 0 ? (
+              <div className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-border/60 bg-background/40 p-5 text-center text-xs text-muted-foreground">
+                <CheckCircle2 className="size-4 text-emerald-500" />
                 <span>
-                  Post-trial:+
-                  <strong className="font-mono text-amber-500">
-                    {formatPaiseToRupees(
-                      overview.trialMonthlyProjectedPaiseText
-                    )}
-                    /mo
-                  </strong>
+                  {filter === "urgent"
+                    ? "Nothing due in the next 7 days."
+                    : "No renewals scheduled in the next 30 days."}
                 </span>
-              )}
-            </div>
-          </div>
-
-          {/* Right 2 Columns: Upcoming Subscription Payments */}
-          <div className="space-y-3 lg:col-span-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-foreground">
-                Upcoming Subscription Renewals
-              </span>
-              <span className="text-muted-foreground">
-                Next {upcomingSubscriptions.length} scheduled
-              </span>
-            </div>
-
-            {upcomingSubscriptions.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-xl border border-border/60 bg-background/40 p-6 text-center text-xs text-muted-foreground">
-                No renewals scheduled in the next 30 days.
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {upcomingSubscriptions.map((sub) => {
+              <div className="space-y-2">
+                {visibleItems.slice(0, 4).map((sub) => {
                   const formattedNext = new Date(
                     `${sub.nextBillingDate}T00:00:00Z`
                   ).toLocaleDateString("en-IN", {
                     day: "numeric",
                     month: "short",
-                    year: "numeric",
                     timeZone: "UTC",
                   });
+                  const days = sub.reminderEval.daysUntilNextBilling;
 
                   return (
                     <Link
                       key={sub.id}
                       href={`/subscriptions/${sub.id}`}
-                      className="group flex flex-col justify-between rounded-xl border border-border/60 bg-background/45 p-3.5 transition-all hover:border-primary/40 hover:bg-background/80 space-y-3"
+                      className="group flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-background/45 p-3 transition-all hover:border-primary/40 hover:bg-background/80"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-white shadow-2xs"
-                            style={{
-                              backgroundColor:
-                                sub.category?.color || "#8B5CF6",
-                            }}
-                          >
-                            {sub.category?.icon ? (
-                              <CategoryIcon
-                                iconName={sub.category.icon}
-                                className="size-4"
-                              />
-                            ) : (
-                              <CalendarSync className="size-4" />
-                            )}
-                          </span>
-                          <div className="min-w-0">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className="flex size-8 shrink-0 items-center justify-center rounded-lg text-white shadow-2xs"
+                          style={{
+                            backgroundColor: sub.category?.color || "#8B5CF6",
+                          }}
+                        >
+                          {sub.category?.icon ? (
+                            <CategoryIcon
+                              iconName={sub.category.icon}
+                              className="size-4"
+                            />
+                          ) : (
+                            <CalendarSync className="size-4" />
+                          )}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
                             <p className="truncate text-xs font-semibold text-foreground group-hover:text-primary">
                               {sub.name}
                             </p>
-                            <p className="truncate text-[10px] text-muted-foreground">
-                              {sub.frequencyLabel}
-                            </p>
+                            <SubscriptionStatusBadge
+                              status={sub.status}
+                              reminderEval={sub.reminderEval}
+                              size="sm"
+                            />
                           </div>
+                          <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                            <Calendar className="size-3 text-primary" />
+                            <span>{formattedNext}</span>
+                            <span>•</span>
+                            <span className="truncate">{sub.frequencyLabel}</span>
+                          </p>
                         </div>
                       </div>
 
-                      <div className="space-y-1.5">
-                        <div className="flex items-baseline justify-between">
-                          <span className="font-mono text-sm font-bold text-foreground tabular-nums">
-                            {formatPaiseToRupees(sub.amountPaiseText)}
-                          </span>
-                          <SubscriptionStatusBadge
-                            status={sub.status}
-                            reminderEval={sub.reminderEval}
-                            size="sm"
-                          />
-                        </div>
-
-                        <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                          <span className="inline-flex items-center gap-1">
-                            <Calendar className="size-3 text-primary" />
-                            {formattedNext}
-                          </span>
-                          {sub.reminderEval.daysUntilNextBilling !== null && (
-                            <span
-                              className={cn(
-                                "font-mono text-[10px]",
-                                sub.reminderEval.daysUntilNextBilling < 0
-                                  ? "font-semibold text-rose-500"
-                                  : sub.reminderEval.daysUntilNextBilling <= 3
-                                    ? "font-semibold text-amber-500"
-                                    : "text-muted-foreground"
-                              )}
-                            >
-                              {sub.reminderEval.daysUntilNextBilling < 0
-                                ? `${Math.abs(
-                                    sub.reminderEval.daysUntilNextBilling
-                                  )}d overdue`
-                                : sub.reminderEval.daysUntilNextBilling === 0
-                                  ? "Due today"
-                                  : `in ${sub.reminderEval.daysUntilNextBilling}d`}
-                            </span>
-                          )}
-                        </div>
+                      <div className="shrink-0 text-right">
+                        <p className="font-mono text-xs font-bold text-foreground tabular-nums">
+                          {formatPaiseToRupees(sub.amountPaiseText)}
+                        </p>
+                        {days !== null && (
+                          <p
+                            className={cn(
+                              "font-mono text-[10px]",
+                              days < 0
+                                ? "font-semibold text-rose-500"
+                                : days <= 3
+                                  ? "font-semibold text-amber-500"
+                                  : "text-muted-foreground"
+                            )}
+                          >
+                            {days < 0
+                              ? `${Math.abs(days)}d overdue`
+                              : days === 0
+                                ? "Due today"
+                                : `in ${days}d`}
+                          </p>
+                        )}
                       </div>
                     </Link>
                   );
                 })}
               </div>
             )}
-          </div>
+          </>
+        )}
+      </div>
+
+      {hasActiveOrTrial && (
+        <div className="mt-4 flex items-center justify-between border-t border-border/50 pt-3 text-[11px] text-muted-foreground">
+          <span>
+            Est. annual:{" "}
+            <strong className="font-mono text-foreground">
+              {formatPaiseToRupees(
+                overview.estimatedAnnualRecurringCostPaiseText
+              )}
+              /yr
+            </strong>
+          </span>
+          <Link
+            href="/subscriptions"
+            className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+          >
+            <span>View full schedule</span>
+            <ArrowRight className="size-3" />
+          </Link>
         </div>
       )}
     </section>

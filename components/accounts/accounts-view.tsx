@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Archive,
   CheckCircle2,
@@ -10,6 +11,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ContextualHelp } from "@/components/ui/contextual-help";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { NetWorthSummaryCards } from "@/components/accounts/net-worth-summary-cards";
@@ -26,12 +28,22 @@ interface AccountsViewProps {
 }
 
 export function AccountsView({ initialData }: AccountsViewProps) {
+  const searchParams = useSearchParams();
+  const actionParam = searchParams.get("action");
+
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedType, setSelectedType] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<"active" | "archived">("active");
 
   // Modals state
-  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isAddOpen, setIsAddOpen] = useState(actionParam === "add");
+  const [lastActionParam, setLastActionParam] = useState<string | null>(actionParam);
+  if (actionParam !== lastActionParam) {
+    setLastActionParam(actionParam);
+    if (actionParam === "add") {
+      setIsAddOpen(true);
+    }
+  }
   const [viewingAccount, setViewingAccount] = useState<AccountBalance | null>(null);
   const [editingAccount, setEditingAccount] = useState<AccountBalance | null>(null);
   const [archivingAccount, setArchivingAccount] = useState<AccountBalance | null>(null);
@@ -77,7 +89,13 @@ export function AccountsView({ initialData }: AccountsViewProps) {
   }, [accounts, statusFilter, selectedType, searchQuery]);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
+      <ContextualHelp
+        storageKey="accounts"
+        title="Your money, organized by place"
+        description="Add your bank accounts, credit cards, cash, or digital wallets here. Balances update automatically whenever you record an expense, income, or transfer."
+      />
+
       {/* 1. Net Worth Summary 4-Card Deck */}
       <section aria-label="Net worth summary">
         <NetWorthSummaryCards {...initialData.netWorthSummary} />
