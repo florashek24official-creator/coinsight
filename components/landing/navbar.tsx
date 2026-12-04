@@ -40,9 +40,9 @@ export function Navbar({ isAuthenticated }: NavbarProps) {
   }, [mobileMenuOpen]);
 
   const navLinks = [
-    { label: "Features", href: "#features" },
-    { label: "How It Works", href: "#how-it-works" },
-    { label: "Privacy & Security", href: "#privacy" },
+    { label: "Features", href: "/#features" },
+    { label: "How It Works", href: "/#how-it-works" },
+    { label: "FAQ", href: "/#faq" },
   ];
 
   return (

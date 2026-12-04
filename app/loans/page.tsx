@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { PRIVATE_ROBOTS } from "@/lib/seo/metadata";
 import { requireAuth } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { resolveAvatarUrl } from "@/lib/onboarding/avatar-utils";
@@ -18,9 +19,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { AccountBalance } from "@/src/types/database.types";
 
 export const metadata: Metadata = {
-  title: "Loans & Debts | Coinsight",
+  title: "Loans & Debts",
   description:
     "Manage money lent, money borrowed, repayments, and interest cash flow with double-entry integrity.",
+  robots: PRIVATE_ROBOTS,
 };
 
 function LoansLoadingSkeleton() {

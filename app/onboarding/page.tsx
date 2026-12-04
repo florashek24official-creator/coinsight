@@ -1,13 +1,15 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { PRIVATE_ROBOTS } from "@/lib/seo/metadata";
 import { requireAuth } from "@/lib/auth/session";
 import { getOnboardingData } from "@/lib/onboarding/actions";
 import { OnboardingWizard } from "@/components/onboarding/onboarding-wizard";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
-  title: "Complete Your Profile | Coinsight",
+  title: "Complete Your Profile",
   description: "Personalize your Coinsight financial workspace and goals.",
+  robots: PRIVATE_ROBOTS,
 };
 
 function OnboardingSkeleton() {

@@ -72,19 +72,19 @@ const features: Feature[] = [
     id: "budgets",
     title: "Category Budgets",
     description:
-      "Set strict monthly allocation limits for dining, shopping, and utilities. Receive proactive alerts before overspending occurs.",
+      "Set monthly allocation limits for dining, shopping, and utilities. Monitor utilization and remaining room across categories.",
     icon: Sparkles,
-    tag: "Coming soon",
-    tone: "soon",
+    tag: "Live",
+    tone: "live",
   },
   {
     id: "goals",
     title: "Milestone Financial Goals",
     description:
-      "Define emergency funds, vacation savings, or debt payoffs with automated trajectory tracking towards your target dates.",
+      "Define emergency funds, vacation savings, or debt payoffs with contribution tracking towards your target dates.",
     icon: Target,
-    tag: "Coming soon",
-    tone: "soon",
+    tag: "Live",
+    tone: "live",
   },
 ];
 

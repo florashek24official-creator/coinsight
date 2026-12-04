@@ -3,6 +3,11 @@ import {
   aiExtractionResponseSchema,
   type AiExtractionResponse,
 } from "../../../lib/validations/ai-transactions";
+import {
+  groqAssistantOutputSchema,
+  type AssistantChatMessage,
+  type GroqAssistantOutput,
+} from "../../../lib/validations/assistant";
 
 export const GROQ_BASE_URL = "https://api.groq.com/openai/v1";
 export const GROQ_MODEL = "openai/gpt-oss-20b";
@@ -270,6 +275,192 @@ export async function extractTransactionsWithGroq(
     throw new AiProviderError(
       "INVALID_SCHEMA",
       "AI output did not match the expected transaction format. Please try again.",
+      502
+    );
+  }
+
+  return validated.data;
+}
+
+const ASSISTANT_JSON_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["reply", "suggested_follow_ups", "navigation_routes"],
+  properties: {
+    reply: { type: "string" },
+    suggested_follow_ups: {
+      type: "array",
+      items: { type: "string" },
+    },
+    navigation_routes: {
+      type: "array",
+      items: { type: "string" },
+    },
+  },
+} as const;
+
+export interface GroqAssistantClient {
+  createAssistantCompletion(params: {
+    systemPrompt: string;
+    messages: AssistantChatMessage[];
+  }): Promise<string | null | undefined>;
+}
+
+function createDefaultAssistantGroqClient(): GroqAssistantClient {
+  const apiKey = process.env.GROQ_API_KEY?.trim();
+  if (!apiKey) {
+    throw new AiProviderError(
+      "MISSING_API_KEY",
+      "Coinsight Assistant is not configured on the server.",
+      503
+    );
+  }
+
+  const client = new OpenAI({
+    apiKey,
+    baseURL: GROQ_BASE_URL,
+    timeout: 25_000,
+    maxRetries: 2,
+  });
+
+  return {
+    async createAssistantCompletion({ systemPrompt, messages }) {
+      const payloadMessages = [
+        { role: "system" as const, content: systemPrompt },
+        ...messages.map((m) => ({
+          role: m.role,
+          content: m.content,
+        })),
+      ];
+
+      const runJsonObjectFallback = async () => {
+        const jsonSystemPrompt = `${systemPrompt}\n\nRespond strictly with a valid JSON object containing keys: "reply" (string), "suggested_follow_ups" (string[]), and "navigation_routes" (string[]).`;
+        const fallback = await client.chat.completions.create({
+          model: GROQ_MODEL,
+          temperature: 0.2,
+          max_tokens: 2048,
+          messages: [
+            { role: "system" as const, content: jsonSystemPrompt },
+            ...messages.map((m) => ({
+              role: m.role,
+              content: m.content,
+            })),
+          ],
+          response_format: { type: "json_object" },
+        });
+        return fallback.choices?.[0]?.message?.content;
+      };
+
+      try {
+        const response = await client.chat.completions.create({
+          model: GROQ_MODEL,
+          temperature: 0.2,
+          max_tokens: 2048,
+          messages: payloadMessages,
+          response_format: {
+            type: "json_schema",
+            json_schema: {
+              name: "coinsight_assistant_response",
+              strict: true,
+              schema: ASSISTANT_JSON_SCHEMA as unknown as Record<string, unknown>,
+            },
+          },
+        });
+
+        const content = response.choices?.[0]?.message?.content;
+        if (content && content.trim()) {
+          return content;
+        }
+        // Empty content from strict json_schema (e.g. reasoning consumed tokens): retry once with json_object
+        return await runJsonObjectFallback();
+      } catch (err: unknown) {
+        const status =
+          typeof err === "object" && err !== null && "status" in err
+            ? Number((err as { status?: unknown }).status)
+            : undefined;
+        // Fallback to json_object if Groq strict json_schema validation rejects output (400)
+        if (status === 400) {
+          return await runJsonObjectFallback();
+        }
+        throw err;
+      }
+    },
+  };
+}
+
+export async function createAssistantCompletionWithGroq(
+  params: {
+    systemPrompt: string;
+    messages: AssistantChatMessage[];
+  },
+  injectedClient?: GroqAssistantClient
+): Promise<GroqAssistantOutput> {
+  const client = injectedClient ?? createDefaultAssistantGroqClient();
+
+  let rawContent: string | null | undefined;
+  try {
+    rawContent = await client.createAssistantCompletion(params);
+  } catch (err: unknown) {
+    const status =
+      typeof err === "object" && err !== null && "status" in err
+        ? Number((err as { status?: unknown }).status)
+        : undefined;
+    const message = err instanceof Error ? err.message : "";
+
+    if (status === 429 || /rate\s*limit/i.test(message)) {
+      throw new AiProviderError(
+        "RATE_LIMITED",
+        "Coinsight Assistant is temporarily busy. Please wait a moment and try again.",
+        429
+      );
+    }
+    if (
+      status === 408 ||
+      /timeout|timed\s*out|abort/i.test(message) ||
+      (err instanceof Error && err.name === "APIConnectionTimeoutError")
+    ) {
+      throw new AiProviderError(
+        "TIMEOUT",
+        "The assistant took too long to respond. Please try again.",
+        504
+      );
+    }
+    console.error("[assistant/groq] completion failed", {
+      status,
+      name: err instanceof Error ? err.name : typeof err,
+      message,
+    });
+    throw new AiProviderError(
+      "PROVIDER_ERROR",
+      "Unable to reach Coinsight Assistant right now. Please try again shortly.",
+      502
+    );
+  }
+
+  if (!rawContent || !rawContent.trim()) {
+    throw new AiProviderError(
+      "EMPTY_RESPONSE",
+      "The assistant returned an empty response. Please try again.",
+      502
+    );
+  }
+
+  let parsedJson: unknown;
+  try {
+    parsedJson = JSON.parse(rawContent);
+  } catch {
+    throw new AiProviderError(
+      "INVALID_JSON",
+      "The assistant returned an unreadable response. Please try again.",
+      502
+    );
+  }
+
+  const validated = groqAssistantOutputSchema.safeParse(parsedJson);
+  if (!validated.success) {
+    throw new AiProviderError(
+      "INVALID_SCHEMA",
+      "The assistant response format was invalid. Please try again.",
       502
     );
   }

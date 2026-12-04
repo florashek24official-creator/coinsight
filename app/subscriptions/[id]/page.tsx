@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { PRIVATE_ROBOTS } from "@/lib/seo/metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarSync, ChevronRight } from "lucide-react";
@@ -13,9 +14,10 @@ import { SubscriptionDetailView } from "@/components/subscriptions/subscription-
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
-  title: "Subscription Details | Coinsight",
+  title: "Subscription Details",
   description:
     "Inspect recurring subscription schedule, normalized monthly and annual cost estimates, reminder window, and verified payment history.",
+  robots: PRIVATE_ROBOTS,
 };
 
 function SubscriptionDetailSkeleton() {

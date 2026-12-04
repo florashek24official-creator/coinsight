@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { PRIVATE_ROBOTS } from "@/lib/seo/metadata";
 
 import { requireAuth } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -22,9 +23,10 @@ import type {
 } from "@/src/types/database.types";
 
 export const metadata: Metadata = {
-  title: "Employment & Benefits | Coinsight",
+  title: "Employment & Benefits",
   description:
     "Manage recurring salary generation, compensation structures, payday calendars, monthly overrides, EPF, and bonuses with financial integrity.",
+  robots: PRIVATE_ROBOTS,
 };
 
 function EmploymentLoadingSkeleton() {

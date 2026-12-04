@@ -15,6 +15,7 @@ import { logoutAction } from "@/lib/auth/actions";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { DashboardSidebarContent } from "@/components/dashboard/dashboard-sidebar";
 import { GlobalCommandLauncher } from "@/components/navigation/global-command-launcher";
+import { CoinsightAssistant } from "@/components/assistant/coinsight-assistant";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -251,6 +252,7 @@ export function DashboardHeader({
         open={launcherOpen}
         onOpenChange={setLauncherOpen}
       />
+      <CoinsightAssistant />
     </header>
   );
 }

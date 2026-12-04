@@ -1,13 +1,15 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { PRIVATE_ROBOTS } from "@/lib/seo/metadata";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { RegisterForm } from "@/components/auth/register-form";
 import { redirectIfAuthenticated } from "@/lib/auth/session";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
-  title: "Create Account | Coinsight",
+  title: "Create Account",
   description: "Create a Coinsight account to track and manage your finances.",
+  robots: PRIVATE_ROBOTS,
 };
 
 async function RegisterContent() {
