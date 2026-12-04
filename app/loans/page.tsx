@@ -1,8 +1,5 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ChevronRight, HandCoins } from "lucide-react";
-
 import { requireAuth } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { resolveAvatarUrl } from "@/lib/onboarding/avatar-utils";
@@ -107,40 +104,19 @@ async function LoansContent() {
         onboardingCompleted={profile?.onboarding_completed}
       />
 
-      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        {/* Navigation Breadcrumb */}
-        <nav
-          aria-label="Loans breadcrumb"
-          className="flex items-center gap-1.5 text-xs text-muted-foreground"
-        >
-          <Link
-            href="/dashboard"
-            className="transition-colors hover:text-foreground"
-          >
-            Workspace
-          </Link>
-          <ChevronRight
-            className="size-3.5 text-muted-foreground/60"
-            aria-hidden="true"
-          />
-          <span className="flex items-center gap-1 font-semibold text-foreground">
-            <HandCoins className="size-3 text-primary" aria-hidden="true" />
-            Loans & Debts
-          </span>
-        </nav>
-
-        {/* Page Heading & Action Buttons */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1">
-            <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Loans & Debts Management
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        {/* Clean Single SaaS Header */}
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div>
+            <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground">
+              Loans &amp; Debts
             </h1>
-            <p className="text-xs text-muted-foreground sm:text-sm">
-              Track money lent (receivables) and money borrowed (liabilities) with strict double-entry balance attribution.
+            <p className="text-xs text-muted-foreground">
+              {metrics.activeLoansCount} active • {metrics.settledLoansCount} settled
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
             <LoanContactDialog />
             <LoanFormDialog contacts={contacts} accounts={accounts} />
           </div>
@@ -150,12 +126,7 @@ async function LoansContent() {
         <LoansOverviewCards metrics={metrics} />
 
         {/* Loans Table */}
-        <div className="space-y-4">
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">
-            All Agreements
-          </h2>
-          <LoansTable loans={loans} accounts={accounts} />
-        </div>
+        <LoansTable loans={loans} accounts={accounts} />
       </main>
     </div>
   );

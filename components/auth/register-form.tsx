@@ -6,6 +6,7 @@ import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
+  ExternalLink,
   Eye,
   EyeOff,
   Loader2,
@@ -100,9 +101,14 @@ export function RegisterForm() {
           {state.email ? (
             <p className="pt-1 text-xs font-medium text-foreground">
               Sent to{" "}
-              <span className="text-primary underline underline-offset-4">
+              <a
+                href="https://mail.google.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary underline underline-offset-4 hover:opacity-80"
+              >
                 {state.email}
-              </span>
+              </a>
             </p>
           ) : null}
         </div>
@@ -110,12 +116,23 @@ export function RegisterForm() {
           Click the confirmation link in the email to complete verification and
           access your Coinsight dashboard.
         </div>
-        <Link
-          href="/login"
-          className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-border bg-surface-secondary/70 px-3 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 dark:bg-white/[0.04]"
-        >
-          Return to sign in
-        </Link>
+        <div className="space-y-2.5">
+          <a
+            href="https://mail.google.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary px-3 text-xs font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          >
+            <span>Open Gmail</span>
+            <ExternalLink className="size-3.5" aria-hidden="true" />
+          </a>
+          <Link
+            href="/login"
+            className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-border bg-surface-secondary/70 px-3 text-xs font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 dark:bg-white/[0.04]"
+          >
+            Return to sign in
+          </Link>
+        </div>
       </div>
     );
   }

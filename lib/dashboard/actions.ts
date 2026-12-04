@@ -31,6 +31,9 @@ export interface CategorySpending {
 
 export interface DashboardMetrics {
   totalNetBalance: string;
+  totalAssets: string;
+  totalLiabilities: string;
+  activeAccountsCount: number;
   monthlyIncome: number; // in paise
   monthlyExpenses: number; // in paise
   netCashFlow: number; // in paise
@@ -115,7 +118,7 @@ export async function getDashboardMetrics(): Promise<DashboardMetrics> {
       .eq("user_id", user.id)
       .order("transaction_date", { ascending: false })
       .order("created_at", { ascending: false })
-      .limit(6),
+      .limit(10),
     getBudgetsData(),
     getSavingsGoalsData(),
     getSubscriptionsData(),
@@ -151,6 +154,9 @@ export async function getDashboardMetrics(): Promise<DashboardMetrics> {
 
   const nwRow = netWorthResult.data as NetWorthSummary | null;
   const totalNetBalance = nwRow?.net_worth ?? "0";
+  const totalAssets = nwRow?.total_assets ?? "0";
+  const totalLiabilities = nwRow?.total_liabilities ?? "0";
+  const activeAccountsCount = nwRow?.active_accounts_count ?? 0;
 
   // Calculate monthly income and expenses
   let monthlyIncome = 0;
@@ -247,11 +253,14 @@ export async function getDashboardMetrics(): Promise<DashboardMetrics> {
 
   const upcomingSubscriptions = subscriptionsData.analytics.upcomingPayments.slice(
     0,
-    3
+    6
   );
 
   return {
     totalNetBalance,
+    totalAssets,
+    totalLiabilities,
+    activeAccountsCount,
     monthlyIncome,
     monthlyExpenses,
     netCashFlow,

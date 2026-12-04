@@ -1,8 +1,5 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ChevronRight, PieChart } from "lucide-react";
-
 import { requireAuth } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { resolveAvatarUrl } from "@/lib/onboarding/avatar-utils";
@@ -90,38 +87,7 @@ async function BudgetsContent({ searchParams }: BudgetsPageProps) {
         onboardingCompleted={profile?.onboarding_completed}
       />
 
-      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        {/* Navigation Breadcrumb */}
-        <nav
-          aria-label="Budgets breadcrumb"
-          className="flex items-center gap-1.5 text-xs text-muted-foreground"
-        >
-          <Link
-            href="/dashboard"
-            className="transition-colors hover:text-foreground"
-          >
-            Workspace
-          </Link>
-          <ChevronRight
-            className="size-3.5 text-muted-foreground/60"
-            aria-hidden="true"
-          />
-          <span className="flex items-center gap-1 font-semibold text-foreground">
-            <PieChart className="size-3 text-primary" aria-hidden="true" />
-            Budgets
-          </span>
-        </nav>
-
-        {/* Page Heading */}
-        <div className="space-y-1">
-          <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Monthly Budgets
-          </h1>
-          <p className="text-xs text-muted-foreground sm:text-sm">
-            Allocate monthly spending limits per expense category, monitor live utilization against actual transactions, and review historical performance.
-          </p>
-        </div>
-
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         {/* Main Budgets Interactive View */}
         <BudgetsView initialData={budgetsData} />
       </main>

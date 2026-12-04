@@ -2,18 +2,11 @@
 
 import { useState, useTransition } from "react";
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
-  BarChart3,
-  CalendarClock,
-  FileSpreadsheet,
-  GitCompare,
-  Layers,
-  LayoutDashboard,
+  ChevronDown,
+  ChevronUp,
   Loader2,
-  PiggyBank,
   Search,
-  Wallet,
+  SlidersHorizontal,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -81,18 +74,17 @@ const ACCOUNT_TYPE_LABELS: Record<AccountType | "all", string> = {
 const SECTIONS: Array<{
   key: CashFlowSectionKey;
   label: string;
-  icon: typeof LayoutDashboard;
 }> = [
-  { key: "overview", label: "Overview", icon: LayoutDashboard },
-  { key: "income", label: "Income Analysis", icon: ArrowDownLeft },
-  { key: "expenses", label: "Expense Analysis", icon: ArrowUpRight },
-  { key: "trends", label: "Cash Flow Trends", icon: BarChart3 },
-  { key: "categories", label: "Category Analysis", icon: Layers },
-  { key: "accounts", label: "Account Analysis", icon: Wallet },
-  { key: "commitments", label: "Recurring Commitments", icon: CalendarClock },
-  { key: "savings", label: "Savings Analysis", icon: PiggyBank },
-  { key: "comparisons", label: "Historical Comparisons", icon: GitCompare },
-  { key: "statement", label: "Cash Flow Statement", icon: FileSpreadsheet },
+  { key: "overview", label: "Overview" },
+  { key: "income", label: "Income" },
+  { key: "expenses", label: "Expenses" },
+  { key: "trends", label: "Trends" },
+  { key: "categories", label: "Categories" },
+  { key: "accounts", label: "Accounts" },
+  { key: "commitments", label: "Commitments" },
+  { key: "savings", label: "Savings" },
+  { key: "comparisons", label: "Comparisons" },
+  { key: "statement", label: "Statement" },
 ];
 
 interface CashFlowViewProps {
@@ -103,6 +95,7 @@ export function CashFlowView({ initialData }: CashFlowViewProps) {
   const [data, setData] = useState<CashFlowAnalyticsPayload>(initialData);
   const [activeSection, setActiveSection] =
     useState<CashFlowSectionKey>("overview");
+  const [showFilters, setShowFilters] = useState(false);
   const [isLoading, startTransition] = useTransition();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -207,25 +200,38 @@ export function CashFlowView({ initialData }: CashFlowViewProps) {
   const selectedCategoryObj = data.categories.find((c) => c.id === categoryId);
 
   return (
-    <div className="space-y-6">
-      {/* Shared Filter Bar */}
-      <section
-        aria-label="Cash flow filters"
-        className="glass-card rounded-2xl p-4 space-y-3 print:hidden"
-      >
+    <div className="space-y-5">
+      {/* Clean Single SaaS Header with Period & Filter Toggle */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center print:hidden">
         <div className="flex flex-wrap items-center gap-2.5">
-          {/* Period Preset */}
+          <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground">
+            Cash Flow
+          </h1>
+          <span className="rounded-lg border border-border/70 bg-card px-2.5 py-1 font-mono text-[11px] text-muted-foreground">
+            {data.filters.startDate} → {data.filters.endDate}
+          </span>
+          {isLoading && (
+            <span className="inline-flex items-center gap-1 text-xs text-primary">
+              <Loader2 className="size-3.5 animate-spin" />
+              Updating
+            </span>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
           <Select
             value={preset}
             onValueChange={(val) => {
               const p = (val ?? "this_month") as CashFlowPeriodPreset;
               setPreset(p);
-              if (p !== "custom") {
+              if (p === "custom") {
+                setShowFilters(true);
+              } else {
                 applyFilters({ preset: p });
               }
             }}
           >
-            <SelectTrigger className="h-8 w-44 text-xs">
+            <SelectTrigger className="h-9 w-40 text-xs">
               <SelectValue>{PRESET_LABELS[preset]}</SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -241,206 +247,221 @@ export function CashFlowView({ initialData }: CashFlowViewProps) {
             </SelectContent>
           </Select>
 
-          {/* Account Filter */}
-          <Select
-            value={selectedAccountId}
-            onValueChange={(val) => {
-              const next = val ?? "all";
-              setSelectedAccountId(next);
-              applyFilters({ accountIds: next === "all" ? [] : [next] });
-            }}
-          >
-            <SelectTrigger className="h-8 w-48 text-xs">
-              <SelectValue>
-                {selectedAccountId === "all"
-                  ? "All Accounts"
-                  : selectedAccountObj?.account_name || "All Accounts"}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Accounts</SelectItem>
-              {data.accounts.map((acc) => (
-                <SelectItem key={acc.account_id} value={acc.account_id}>
-                  {acc.account_name} ({acc.currency})
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          {/* Account Type */}
-          <Select
-            value={accountType}
-            onValueChange={(val) => {
-              const next = (val ?? "all") as AccountType | "all";
-              setAccountType(next);
-              applyFilters({ accountType: next });
-            }}
-          >
-            <SelectTrigger className="h-8 w-40 text-xs">
-              <SelectValue>{ACCOUNT_TYPE_LABELS[accountType]}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              {(
-                Object.entries(ACCOUNT_TYPE_LABELS) as Array<
-                  [AccountType | "all", string]
-                >
-              ).map(([key, label]) => (
-                <SelectItem key={key} value={key}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          {/* Classification */}
-          <Select
-            value={classification}
-            onValueChange={(val) => {
-              const next = (val ?? "all") as CashFlowFilters["classification"];
-              setClassification(next);
-              applyFilters({ classification: next });
-            }}
-          >
-            <SelectTrigger className="h-8 w-40 text-xs">
-              <SelectValue>
-                {classification === "all"
-                  ? "All Cash Flows"
-                  : classification === "operating"
-                    ? "Operating Only"
-                    : classification === "financing"
-                      ? "Financing Only"
-                      : "Transfers Only"}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Cash Flows</SelectItem>
-              <SelectItem value="operating">Operating Only</SelectItem>
-              <SelectItem value="financing">Financing Only</SelectItem>
-              <SelectItem value="transfer">Transfers Only</SelectItem>
-            </SelectContent>
-          </Select>
-
-          {/* Category */}
-          <Select
-            value={categoryId}
-            onValueChange={(val) => {
-              const next = val ?? "all";
-              setCategoryId(next);
-              applyFilters({ categoryId: next });
-            }}
-          >
-            <SelectTrigger className="h-8 w-44 text-xs">
-              <SelectValue>
-                {categoryId === "all"
-                  ? "All Categories"
-                  : selectedCategoryObj?.name || "All Categories"}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Categories</SelectItem>
-              {data.categories.map((cat) => (
-                <SelectItem key={cat.id} value={cat.id}>
-                  {cat.name} ({cat.type})
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          {/* Flow Direction */}
-          <Select
-            value={flowType}
-            onValueChange={(val) => {
-              const next = (val ?? "all") as CashFlowFilters["flowType"];
-              setFlowType(next);
-              applyFilters({ flowType: next });
-            }}
-          >
-            <SelectTrigger className="h-8 w-36 text-xs">
-              <SelectValue>
-                {flowType === "all"
-                  ? "Inflow & Outflow"
-                  : flowType === "inflow"
-                    ? "Inflows Only"
-                    : "Outflows Only"}
-              </SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Inflow &amp; Outflow</SelectItem>
-              <SelectItem value="inflow">Inflows Only</SelectItem>
-              <SelectItem value="outflow">Outflows Only</SelectItem>
-            </SelectContent>
-          </Select>
-
-          {isLoading && (
-            <span className="inline-flex items-center gap-1.5 text-xs text-primary">
-              <Loader2 className="size-3.5 animate-spin" />
-              Updating...
-            </span>
-          )}
-        </div>
-
-        {/* Custom Dates + Search + Amount Range Row */}
-        <div className="flex flex-wrap items-center gap-2.5">
-          {preset === "custom" && (
-            <>
-              <Input
-                type="date"
-                value={customStart}
-                onChange={(e) => setCustomStart(e.target.value)}
-                className="h-8 w-36 text-xs"
-                aria-label="Start date"
-              />
-              <Input
-                type="date"
-                value={customEnd}
-                onChange={(e) => setCustomEnd(e.target.value)}
-                className="h-8 w-36 text-xs"
-                aria-label="End date"
-              />
-            </>
-          )}
-
-          <div className="relative w-full sm:w-56">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              placeholder="Search description or merchant..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") applyFilters();
-              }}
-              className="h-8 pl-8 text-xs"
-            />
-          </div>
-
-          <Input
-            placeholder="Min ₹"
-            value={minAmount}
-            onChange={(e) => setMinAmount(e.target.value)}
-            className="h-8 w-24 text-xs"
-          />
-          <Input
-            placeholder="Max ₹"
-            value={maxAmount}
-            onChange={(e) => setMaxAmount(e.target.value)}
-            className="h-8 w-24 text-xs"
-          />
-
           <Button
             type="button"
-            variant="outline"
+            variant={showFilters ? "secondary" : "outline"}
             size="sm"
-            onClick={() => applyFilters()}
-            className="h-8 text-xs"
+            onClick={() => setShowFilters((prev) => !prev)}
+            className="h-9 gap-1.5 text-xs"
           >
-            Apply Filters
+            <SlidersHorizontal className="size-3.5" />
+            <span>Filters</span>
+            {showFilters ? (
+              <ChevronUp className="size-3" />
+            ) : (
+              <ChevronDown className="size-3" />
+            )}
           </Button>
-
-          <span className="ml-auto font-mono text-[11px] text-muted-foreground">
-            {data.filters.startDate} → {data.filters.endDate}
-          </span>
         </div>
-      </section>
+      </div>
+
+      {/* Expandable Filter Bar (Progressive Disclosure) */}
+      {showFilters && (
+        <section
+          aria-label="Cash flow filters"
+          className="glass-card rounded-2xl p-3.5 space-y-2.5 print:hidden"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Account Filter */}
+            <Select
+              value={selectedAccountId}
+              onValueChange={(val) => {
+                const next = val ?? "all";
+                setSelectedAccountId(next);
+                applyFilters({ accountIds: next === "all" ? [] : [next] });
+              }}
+            >
+              <SelectTrigger className="h-8 w-44 text-xs">
+                <SelectValue>
+                  {selectedAccountId === "all"
+                    ? "All Accounts"
+                    : selectedAccountObj?.account_name || "All Accounts"}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Accounts</SelectItem>
+                {data.accounts.map((acc) => (
+                  <SelectItem key={acc.account_id} value={acc.account_id}>
+                    {acc.account_name} ({acc.currency})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* Account Type */}
+            <Select
+              value={accountType}
+              onValueChange={(val) => {
+                const next = (val ?? "all") as AccountType | "all";
+                setAccountType(next);
+                applyFilters({ accountType: next });
+              }}
+            >
+              <SelectTrigger className="h-8 w-40 text-xs">
+                <SelectValue>{ACCOUNT_TYPE_LABELS[accountType]}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {(
+                  Object.entries(ACCOUNT_TYPE_LABELS) as Array<
+                    [AccountType | "all", string]
+                  >
+                ).map(([key, label]) => (
+                  <SelectItem key={key} value={key}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* Classification */}
+            <Select
+              value={classification}
+              onValueChange={(val) => {
+                const next = (val ?? "all") as CashFlowFilters["classification"];
+                setClassification(next);
+                applyFilters({ classification: next });
+              }}
+            >
+              <SelectTrigger className="h-8 w-40 text-xs">
+                <SelectValue>
+                  {classification === "all"
+                    ? "All Cash Flows"
+                    : classification === "operating"
+                      ? "Operating Only"
+                      : classification === "financing"
+                        ? "Financing Only"
+                        : "Transfers Only"}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Cash Flows</SelectItem>
+                <SelectItem value="operating">Operating Only</SelectItem>
+                <SelectItem value="financing">Financing Only</SelectItem>
+                <SelectItem value="transfer">Transfers Only</SelectItem>
+              </SelectContent>
+            </Select>
+
+            {/* Category */}
+            <Select
+              value={categoryId}
+              onValueChange={(val) => {
+                const next = val ?? "all";
+                setCategoryId(next);
+                applyFilters({ categoryId: next });
+              }}
+            >
+              <SelectTrigger className="h-8 w-44 text-xs">
+                <SelectValue>
+                  {categoryId === "all"
+                    ? "All Categories"
+                    : selectedCategoryObj?.name || "All Categories"}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Categories</SelectItem>
+                {data.categories.map((cat) => (
+                  <SelectItem key={cat.id} value={cat.id}>
+                    {cat.name} ({cat.type})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            {/* Flow Direction */}
+            <Select
+              value={flowType}
+              onValueChange={(val) => {
+                const next = (val ?? "all") as CashFlowFilters["flowType"];
+                setFlowType(next);
+                applyFilters({ flowType: next });
+              }}
+            >
+              <SelectTrigger className="h-8 w-36 text-xs">
+                <SelectValue>
+                  {flowType === "all"
+                    ? "Inflow & Outflow"
+                    : flowType === "inflow"
+                      ? "Inflows Only"
+                      : "Outflows Only"}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Inflow &amp; Outflow</SelectItem>
+                <SelectItem value="inflow">Inflows Only</SelectItem>
+                <SelectItem value="outflow">Outflows Only</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Custom Dates + Search + Amount Range Row */}
+          <div className="flex flex-wrap items-center gap-2">
+            {preset === "custom" && (
+              <>
+                <Input
+                  type="date"
+                  value={customStart}
+                  onChange={(e) => setCustomStart(e.target.value)}
+                  className="h-8 w-36 text-xs"
+                  aria-label="Start date"
+                />
+                <Input
+                  type="date"
+                  value={customEnd}
+                  onChange={(e) => setCustomEnd(e.target.value)}
+                  className="h-8 w-36 text-xs"
+                  aria-label="End date"
+                />
+              </>
+            )}
+
+            <div className="relative w-full sm:w-56">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder="Search description or merchant..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") applyFilters();
+                }}
+                className="h-8 pl-8 text-xs"
+              />
+            </div>
+
+            <Input
+              placeholder="Min ₹"
+              value={minAmount}
+              onChange={(e) => setMinAmount(e.target.value)}
+              className="h-8 w-24 text-xs"
+            />
+            <Input
+              placeholder="Max ₹"
+              value={maxAmount}
+              onChange={(e) => setMaxAmount(e.target.value)}
+              className="h-8 w-24 text-xs"
+            />
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => applyFilters()}
+              className="h-8 text-xs"
+            >
+              Apply
+            </Button>
+          </div>
+        </section>
+      )}
 
       {errorMsg && (
         <div
@@ -454,10 +475,9 @@ export function CashFlowView({ initialData }: CashFlowViewProps) {
       {/* 10-Section Navigation Bar */}
       <nav
         aria-label="Cash Flow Analytics sections"
-        className="glass-card flex flex-wrap items-center gap-1.5 rounded-2xl p-2 print:hidden"
+        className="glass-card flex flex-wrap items-center gap-1 rounded-2xl p-1.5 print:hidden"
       >
         {SECTIONS.map((sec) => {
-          const Icon = sec.icon;
           const active = activeSection === sec.key;
           return (
             <button
@@ -465,19 +485,13 @@ export function CashFlowView({ initialData }: CashFlowViewProps) {
               type="button"
               onClick={() => setActiveSection(sec.key)}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors",
+                "rounded-xl px-3 py-1.5 text-xs font-medium transition-colors",
                 active
-                  ? "border-primary/35 bg-primary/15 text-foreground shadow-2xs"
-                  : "border-transparent text-muted-foreground hover:bg-accent hover:text-foreground"
+                  ? "bg-primary text-primary-foreground shadow-2xs"
+                  : "text-muted-foreground hover:bg-accent hover:text-foreground"
               )}
             >
-              <Icon
-                className={cn(
-                  "size-3.5",
-                  active ? "text-primary" : "text-muted-foreground"
-                )}
-              />
-              <span>{sec.label}</span>
+              {sec.label}
             </button>
           );
         })}
@@ -488,6 +502,9 @@ export function CashFlowView({ initialData }: CashFlowViewProps) {
         <CashFlowOverview
           metrics={data.metrics}
           comparisons={data.comparisons}
+          trends={data.monthlyTrends}
+          expenseCategories={data.expenseCategories}
+          incomeCategories={data.incomeCategories}
           onDrillDown={({ title, subtitle, cashFlowClass, direction }) =>
             openDrilldown(title, subtitle, (ev) => {
               if (ev.cashFlowClass === "transfer" && !ev.isBoundaryTransfer) {

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { requireAuth } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { parseRupeesToPaise } from "@/lib/finance/money";
@@ -675,5 +676,144 @@ export async function deleteTransactionAction(
   return {
     status: "success",
     message: "Transaction deleted successfully. Account balance has been updated.",
+  };
+}
+
+const createTransferFormSchema = z
+  .object({
+    fromAccountId: z.string().uuid("Please select a valid source account."),
+    toAccountId: z.string().uuid("Please select a valid destination account."),
+    amount: z.string().trim().min(1, "Please enter an amount."),
+    transferDate: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, "Please enter a valid transfer date."),
+    description: z.string().trim().max(255).optional(),
+    notes: z.string().trim().max(500).optional(),
+  })
+  .refine((data) => data.fromAccountId !== data.toAccountId, {
+    message: "Source and destination accounts must be different.",
+    path: ["toAccountId"],
+  });
+
+/**
+ * Server Action: Records a transfer between two active accounts owned by the user.
+ */
+export async function createTransferAction(
+  _prevState: TransactionActionState,
+  formData: FormData
+): Promise<TransactionActionState> {
+  const user = await requireAuth();
+  const supabase = await createClient();
+
+  const raw = {
+    fromAccountId: String(formData.get("fromAccountId") ?? ""),
+    toAccountId: String(formData.get("toAccountId") ?? ""),
+    amount: String(formData.get("amount") ?? ""),
+    transferDate: String(formData.get("transferDate") ?? ""),
+    description: String(formData.get("description") ?? ""),
+    notes: String(formData.get("notes") ?? ""),
+  };
+
+  const parsed = createTransferFormSchema.safeParse(raw);
+  if (!parsed.success) {
+    const fieldErrors: Record<string, string[]> = {};
+    for (const issue of parsed.error.issues) {
+      const key = String(issue.path[0] ?? "form");
+      fieldErrors[key] = fieldErrors[key] ?? [];
+      fieldErrors[key].push(issue.message);
+    }
+    return {
+      status: "error",
+      message: "Please fix the highlighted fields.",
+      fieldErrors,
+    };
+  }
+
+  const moneyResult = parseRupeesToPaise(parsed.data.amount);
+  if (!moneyResult.success) {
+    return {
+      status: "error",
+      message: moneyResult.error,
+      fieldErrors: { amount: [moneyResult.error] },
+    };
+  }
+
+  const amountPaise = moneyResult.paise;
+  if (amountPaise <= 0) {
+    return {
+      status: "error",
+      message: "Transfer amount must be greater than ₹0.00.",
+      fieldErrors: { amount: ["Transfer amount must be greater than ₹0.00."] },
+    };
+  }
+
+  const { data: accounts, error: accErr } = await supabase
+    .from("accounts")
+    .select("id, name, currency, is_active")
+    .eq("user_id", user.id)
+    .in("id", [parsed.data.fromAccountId, parsed.data.toAccountId]);
+
+  if (accErr || !accounts || accounts.length !== 2) {
+    return {
+      status: "error",
+      message: "Both accounts must belong to your workspace.",
+    };
+  }
+
+  const fromAcc = accounts.find((a) => a.id === parsed.data.fromAccountId);
+  const toAcc = accounts.find((a) => a.id === parsed.data.toAccountId);
+
+  if (!fromAcc || !toAcc) {
+    return {
+      status: "error",
+      message: "Both accounts must belong to your workspace.",
+    };
+  }
+
+  if (!fromAcc.is_active || !toAcc.is_active) {
+    return {
+      status: "error",
+      message: "Transfers are only allowed between active accounts.",
+    };
+  }
+
+  if (fromAcc.currency !== toAcc.currency) {
+    return {
+      status: "error",
+      message: `Currency mismatch: ${fromAcc.name} (${fromAcc.currency}) and ${toAcc.name} (${toAcc.currency}) must use the same currency.`,
+    };
+  }
+
+  const { data: inserted, error: insertError } = await supabase
+    .from("transfers")
+    .insert({
+      user_id: user.id,
+      from_account_id: fromAcc.id,
+      to_account_id: toAcc.id,
+      currency: fromAcc.currency,
+      amount: amountPaise,
+      transfer_date: parsed.data.transferDate,
+      description: parsed.data.description || null,
+      notes: parsed.data.notes || null,
+    })
+    .select("id")
+    .single();
+
+  if (insertError) {
+    return {
+      status: "error",
+      message: insertError.message || "Failed to record transfer.",
+    };
+  }
+
+  revalidatePath("/transactions");
+  revalidatePath("/accounts");
+  revalidatePath("/dashboard");
+  revalidatePath("/cash-flow");
+
+  return {
+    status: "success",
+    message: "Transfer recorded successfully. Account balances have been updated.",
+    transactionId: inserted?.id,
   };
 }

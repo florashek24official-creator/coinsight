@@ -1,12 +1,21 @@
+import Link from "next/link";
 import {
   ArrowDownRight,
   ArrowUpRight,
+  HelpCircle,
   PiggyBank,
-  TrendingDown,
-  TrendingUp,
   Wallet,
 } from "lucide-react";
-import { formatPaiseToRupees, formatSqlNumericToRupees } from "@/lib/finance/money";
+import {
+  formatPaiseToRupees,
+  formatSqlNumericToRupees,
+} from "@/lib/finance/money";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 import type { DashboardMetrics } from "@/lib/dashboard/actions";
 
 interface OverviewCardsProps {
@@ -15,92 +24,166 @@ interface OverviewCardsProps {
 
 export function OverviewCards({ metrics }: OverviewCardsProps) {
   const isPositiveCashFlow = metrics.netCashFlow >= 0;
+  const assetsNum = Math.max(0, Number(metrics.totalAssets) || 0);
+  const liabilitiesNum = Math.max(0, Number(metrics.totalLiabilities) || 0);
+  const totalGross = assetsNum + liabilitiesNum;
+  const assetsPct = totalGross > 0 ? Math.round((assetsNum / totalGross) * 100) : 100;
+
+  const spendRatio =
+    metrics.monthlyIncome > 0
+      ? Math.min(100, Math.round((metrics.monthlyExpenses / metrics.monthlyIncome) * 100))
+      : metrics.monthlyExpenses > 0
+        ? 100
+        : 0;
 
   const cardItems = [
     {
       id: "balance",
-      label: "Total Net Balance",
+      label: "Your Net Worth",
       amount: formatSqlNumericToRupees(metrics.totalNetBalance),
-      note: "Active accounts net worth",
+      note: `Assets ${formatSqlNumericToRupees(metrics.totalAssets)} • Debt ${formatSqlNumericToRupees(metrics.totalLiabilities)}`,
+      tooltip:
+        "Total value across your active accounts and loans (Assets minus Liabilities).",
       icon: Wallet,
-      accent: "primary" as const,
-      trendIcon: TrendingUp,
+      href: "/accounts",
+      iconClass: "border-primary/25 bg-primary/10 text-primary",
+      amountClass: "text-foreground",
+      barPct: assetsPct,
+      barClass: "bg-primary",
+      featured: true,
     },
     {
       id: "income",
-      label: `${metrics.currentMonthName} Income`,
+      label: `Earned in ${metrics.currentMonthName}`,
       amount: `+${formatPaiseToRupees(metrics.monthlyIncome)}`,
-      note: "Total monthly deposits",
+      note: "Salary, freelance & other deposits",
+      tooltip:
+        "Money received into your accounts this month. Internal transfers between your own accounts are excluded.",
       icon: ArrowUpRight,
-      accent: "secondary" as const,
-      trendIcon: TrendingUp,
+      href: "/cash-flow",
+      iconClass: "border-emerald-500/25 bg-emerald-500/10 text-emerald-500",
+      amountClass: "text-emerald-600 dark:text-emerald-400",
+      barPct: metrics.monthlyIncome > 0 ? 100 : 0,
+      barClass: "bg-emerald-500",
+      featured: false,
     },
     {
       id: "expenses",
-      label: `${metrics.currentMonthName} Expenses`,
+      label: `Spent in ${metrics.currentMonthName}`,
       amount: `-${formatPaiseToRupees(metrics.monthlyExpenses)}`,
-      note: "Total monthly outflows",
+      note:
+        metrics.monthlyIncome > 0
+          ? `${spendRatio}% of monthly income spent`
+          : "Purchases, bills & subscriptions",
+      tooltip:
+        "Total expenses recorded this month across your accounts, excluding internal transfers.",
       icon: ArrowDownRight,
-      accent: "primary" as const,
-      trendIcon: TrendingDown,
+      href: "/transactions",
+      iconClass: "border-rose-500/25 bg-rose-500/10 text-rose-500",
+      amountClass: "text-foreground",
+      barPct: spendRatio,
+      barClass: spendRatio > 85 ? "bg-rose-500" : "bg-amber-500",
+      featured: false,
     },
     {
       id: "cashflow",
-      label: "Net Cash Flow",
+      label: "Monthly Leftover",
       amount: `${isPositiveCashFlow ? "+" : "-"}${formatPaiseToRupees(Math.abs(metrics.netCashFlow))}`,
-      note: `${metrics.savingsRate}% monthly savings rate`,
+      note: `${metrics.savingsRate}% of income retained`,
+      tooltip:
+        "Earned this month minus spent this month. Positive means you spent less than you earned.",
       icon: PiggyBank,
-      accent: "secondary" as const,
-      trendIcon: isPositiveCashFlow ? TrendingUp : TrendingDown,
+      href: "/cash-flow",
+      iconClass: isPositiveCashFlow
+        ? "border-teal-500/25 bg-teal-500/10 text-teal-500"
+        : "border-rose-500/25 bg-rose-500/10 text-rose-500",
+      amountClass: isPositiveCashFlow
+        ? "text-teal-600 dark:text-teal-400"
+        : "text-rose-500",
+      barPct: Math.min(100, Math.max(0, metrics.savingsRate)),
+      barClass: isPositiveCashFlow ? "bg-teal-500" : "bg-rose-500",
+      featured: false,
     },
   ];
 
   return (
-    <section aria-label="Financial overview metrics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section
+      aria-label="Financial overview metrics"
+      className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+    >
       {cardItems.map((metric) => {
         const Icon = metric.icon;
-        const TrendIcon = metric.trendIcon;
-        const isPrimary = metric.accent === "primary";
 
         return (
           <div
             key={metric.id}
-            className="glass-card group relative overflow-hidden rounded-2xl p-5 transition-colors hover:border-primary/30"
+            className={cn(
+              "glass-card group relative flex flex-col justify-between overflow-hidden rounded-2xl p-5 transition-all hover:border-primary/35 hover:shadow-md",
+              metric.featured && "border-primary/25 bg-primary/[0.03]"
+            )}
           >
-            <div
-              aria-hidden="true"
-              className={`pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent ${
-                isPrimary ? "via-primary/35" : "via-brand-secondary/35"
-              } to-transparent`}
-            />
+            {metric.featured && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-primary/60 via-teal-400/50 to-transparent"
+              />
+            )}
 
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground">
-                {metric.label}
-              </span>
-              <span
-                className={`flex size-8 items-center justify-center rounded-xl border ${
-                  isPrimary
-                    ? "border-primary/25 bg-primary/12 text-primary"
-                    : "border-brand-secondary/25 bg-brand-secondary/12 text-brand-secondary"
-                }`}
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs font-medium text-muted-foreground">
+                  {metric.label}
+                </span>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <button
+                        type="button"
+                        aria-label={`Explain ${metric.label}`}
+                        className="text-muted-foreground/70 transition-colors hover:text-foreground"
+                      />
+                    }
+                  >
+                    <HelpCircle className="size-3.5" />
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-xs text-xs">
+                    {metric.tooltip}
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+              <Link
+                href={metric.href}
+                aria-label={`Open ${metric.label}`}
+                className={cn(
+                  "flex size-8 shrink-0 items-center justify-center rounded-xl border transition-transform group-hover:scale-105",
+                  metric.iconClass
+                )}
               >
                 <Icon className="size-4" aria-hidden="true" />
-              </span>
+              </Link>
             </div>
 
-            <div className="mt-4 flex items-baseline justify-between gap-2">
-              <p className="font-mono text-2xl font-bold tracking-tight text-foreground tabular-nums">
+            <div className="mt-3 space-y-2.5">
+              <p
+                className={cn(
+                  "font-mono text-2xl font-bold tracking-tight tabular-nums",
+                  metric.amountClass
+                )}
+              >
                 {metric.amount}
               </p>
-            </div>
 
-            <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-3 text-[11px]">
-              <span className="inline-flex items-center gap-1 font-medium text-brand-secondary">
-                <TrendIcon className="size-3" aria-hidden="true" />
-                <span>Verified</span>
-              </span>
-              <span className="text-muted-foreground">{metric.note}</span>
+              <div className="space-y-1.5">
+                <div className="h-1 w-full overflow-hidden rounded-full bg-muted/60">
+                  <div
+                    className={cn("h-full rounded-full transition-all duration-300", metric.barClass)}
+                    style={{ width: `${metric.barPct}%` }}
+                  />
+                </div>
+                <p className="truncate text-[11px] text-muted-foreground">
+                  {metric.note}
+                </p>
+              </div>
             </div>
           </div>
         );

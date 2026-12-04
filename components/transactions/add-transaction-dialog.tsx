@@ -3,7 +3,10 @@
 import { useActionState, useEffect, useMemo, useState } from "react";
 import {
   ArrowDownLeft,
+  ArrowLeftRight,
   ArrowUpRight,
+  ChevronDown,
+  ChevronUp,
   CreditCard,
   Loader2,
   Plus,
@@ -28,17 +31,20 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { createTransactionAction } from "@/lib/transactions/actions";
+import { createTransactionAction, createTransferAction } from "@/lib/transactions/actions";
 import { formatSqlNumericToRupees } from "@/lib/finance/money";
 import { CategoryIcon } from "@/components/transactions/category-icon";
 import type { TransactionActionState } from "@/lib/validations/transactions";
 import type { AccountBalance, Category, TransactionType } from "@/src/types/database.types";
+
+export type QuickEntryType = TransactionType | "transfer";
 
 interface AddTransactionDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   accounts: AccountBalance[];
   categories: Category[];
+  initialType?: QuickEntryType;
   onSuccess?: () => void;
 }
 
@@ -49,6 +55,7 @@ const initialState: TransactionActionState = {
 interface AddTransactionFormProps {
   accounts: AccountBalance[];
   categories: Category[];
+  initialType: QuickEntryType;
   onOpenChange: (open: boolean) => void;
   onSuccess?: () => void;
 }
@@ -56,30 +63,50 @@ interface AddTransactionFormProps {
 function AddTransactionForm({
   accounts,
   categories,
+  initialType,
   onOpenChange,
   onSuccess,
 }: AddTransactionFormProps) {
-  const [state, formAction, isPending] = useActionState(createTransactionAction, initialState);
+  const [txState, txFormAction, isTxPending] = useActionState(
+    createTransactionAction,
+    initialState
+  );
+  const [trState, trFormAction, isTrPending] = useActionState(
+    createTransferAction,
+    initialState
+  );
 
   // Active accounts only
   const activeAccounts = useMemo(() => accounts.filter((a) => a.is_active), [accounts]);
 
-  const [type, setType] = useState<TransactionType>("expense");
+  const [type, setType] = useState<QuickEntryType>(initialType);
   const [accountId, setAccountId] = useState<string>(activeAccounts[0]?.account_id ?? "");
+  const [toAccountId, setToAccountId] = useState<string>(
+    activeAccounts[1]?.account_id ?? ""
+  );
   const [categoryId, setCategoryId] = useState<string>("none");
   const [amount, setAmount] = useState<string>("");
   const [transactionDate, setTransactionDate] = useState<string>(
     new Date().toISOString().split("T")[0] ?? ""
   );
+  const [showMoreDetails, setShowMoreDetails] = useState<boolean>(false);
+
+  const isTransfer = type === "transfer";
+  const state = isTransfer ? trState : txState;
+  const formAction = isTransfer ? trFormAction : txFormAction;
+  const isPending = isTransfer ? isTrPending : isTxPending;
 
   // Filter active categories by selected transaction type
   const matchingCategories = useMemo(
-    () => categories.filter((c) => c.type === type && c.is_active !== false),
-    [categories, type]
+    () =>
+      isTransfer
+        ? []
+        : categories.filter((c) => c.type === type && c.is_active !== false),
+    [categories, type, isTransfer]
   );
 
   // When type changes, reset category if it doesn't match
-  const handleTypeChange = (newType: TransactionType) => {
+  const handleTypeChange = (newType: QuickEntryType) => {
     setType(newType);
     setCategoryId("none");
   };
@@ -89,28 +116,53 @@ function AddTransactionForm({
     [activeAccounts, accountId]
   );
 
+  const selectedToAccount = useMemo(
+    () => activeAccounts.find((a) => a.account_id === toAccountId),
+    [activeAccounts, toAccountId]
+  );
+
   const selectedCategory = useMemo(
     () => matchingCategories.find((c) => c.id === categoryId),
     [matchingCategories, categoryId]
   );
 
-  const isCreditCard = selectedAccount?.account_type === "credit_card";
+  const isCreditCard = !isTransfer && selectedAccount?.account_type === "credit_card";
 
   useEffect(() => {
-    if (state.status === "success") {
-      toast.success(state.message || "Transaction saved.");
+    if (txState.status === "success") {
+      toast.success(txState.message || "Transaction saved.");
       onOpenChange(false);
       onSuccess?.();
-    } else if (state.status === "error" && state.message) {
-      toast.error(state.message);
+    } else if (txState.status === "error" && txState.message) {
+      toast.error(txState.message);
     }
-  }, [state, onOpenChange, onSuccess]);
+  }, [txState, onOpenChange, onSuccess]);
+
+  useEffect(() => {
+    if (trState.status === "success") {
+      toast.success(trState.message || "Transfer saved.");
+      onOpenChange(false);
+      onSuccess?.();
+    } else if (trState.status === "error" && trState.message) {
+      toast.error(trState.message);
+    }
+  }, [trState, onOpenChange, onSuccess]);
 
   return (
     <form action={formAction} className="space-y-4 py-2">
-      <input type="hidden" name="type" value={type} />
-      <input type="hidden" name="accountId" value={accountId} />
-      <input type="hidden" name="categoryId" value={categoryId} />
+      {!isTransfer ? (
+        <>
+          <input type="hidden" name="type" value={type} />
+          <input type="hidden" name="accountId" value={accountId} />
+          <input type="hidden" name="categoryId" value={categoryId} />
+        </>
+      ) : (
+        <>
+          <input type="hidden" name="fromAccountId" value={accountId} />
+          <input type="hidden" name="toAccountId" value={toAccountId} />
+          <input type="hidden" name="transferDate" value={transactionDate} />
+        </>
+      )}
 
       {state.status === "error" && state.message && (
         <div className="rounded-lg border border-destructive/20 bg-destructive/10 p-3 text-xs text-destructive">
@@ -120,26 +172,33 @@ function AddTransactionForm({
 
       {/* Transaction Type Selector */}
       <div className="space-y-1.5">
-        <Label className="text-xs font-medium">Transaction Type</Label>
+        <Label className="text-xs font-medium">What kind of entry is this?</Label>
         <Tabs
           value={type}
-          onValueChange={(val) => handleTypeChange(val as TransactionType)}
+          onValueChange={(val) => handleTypeChange(val as QuickEntryType)}
           className="w-full"
         >
-          <TabsList className="grid w-full grid-cols-2 h-10 p-1">
+          <TabsList className="grid w-full grid-cols-3 h-10 p-1">
             <TabsTrigger
               value="expense"
               className="text-xs font-medium data-[state=active]:bg-rose-500/15 data-[state=active]:text-rose-600 dark:data-[state=active]:text-rose-400 gap-1.5"
             >
               <ArrowDownLeft className="size-3.5" />
-              Expense (Outflow)
+              Expense
             </TabsTrigger>
             <TabsTrigger
               value="income"
               className="text-xs font-medium data-[state=active]:bg-emerald-500/15 data-[state=active]:text-emerald-600 dark:data-[state=active]:text-emerald-400 gap-1.5"
             >
               <ArrowUpRight className="size-3.5" />
-              Income (Inflow)
+              Income
+            </TabsTrigger>
+            <TabsTrigger
+              value="transfer"
+              className="text-xs font-medium data-[state=active]:bg-sky-500/15 data-[state=active]:text-sky-600 dark:data-[state=active]:text-sky-400 gap-1.5"
+            >
+              <ArrowLeftRight className="size-3.5" />
+              Transfer
             </TabsTrigger>
           </TabsList>
         </Tabs>
@@ -180,7 +239,7 @@ function AddTransactionForm({
       {/* Account Selection */}
       <div className="space-y-1.5">
         <Label htmlFor="account-select" className="text-xs font-medium">
-          Account <span className="text-destructive">*</span>
+          {isTransfer ? "From Account" : "Account"} <span className="text-destructive">*</span>
         </Label>
         <Select value={accountId} onValueChange={(val) => setAccountId(val ?? "")}>
           <SelectTrigger id="account-select" className="w-full">
@@ -214,74 +273,125 @@ function AddTransactionForm({
           <div className="rounded-lg border border-amber-500/25 bg-amber-500/10 p-2.5 flex items-start gap-2 text-[11px] text-amber-600 dark:text-amber-400">
             <CreditCard className="size-3.5 shrink-0 mt-0.5" />
             <span>
-              <strong>Credit Card Notice:</strong> Recording an expense on this credit card increases your outstanding liability. Credit card bill payments will be handled under Transfers in a subsequent milestone.
+              Using a credit card increases what you owe on that card. Paying off a credit card bill later? Use the <strong>Transfer</strong> tab.
             </span>
           </div>
         )}
-        {state.fieldErrors?.accountId && (
-          <p className="text-xs text-destructive">{state.fieldErrors.accountId[0]}</p>
+        {(state.fieldErrors?.accountId || state.fieldErrors?.fromAccountId) && (
+          <p className="text-xs text-destructive">
+            {state.fieldErrors.accountId?.[0] ?? state.fieldErrors.fromAccountId?.[0]}
+          </p>
         )}
       </div>
 
-      {/* Category Selection */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between">
-          <Label htmlFor="category-select" className="text-xs font-medium">
-            Category
+      {/* Destination Account (Transfers only) */}
+      {isTransfer && (
+        <div className="space-y-1.5">
+          <Label htmlFor="to-account-select" className="text-xs font-medium">
+            To Account <span className="text-destructive">*</span>
           </Label>
-          <span className="text-[11px] text-muted-foreground capitalize">{type} categories</span>
+          <Select value={toAccountId} onValueChange={(val) => setToAccountId(val ?? "")}>
+            <SelectTrigger id="to-account-select" className="w-full">
+              <SelectValue placeholder="Select destination account">
+                {selectedToAccount ? (
+                  <div className="flex items-center justify-between w-full gap-3">
+                    <span className="truncate font-medium">{selectedToAccount.account_name}</span>
+                    <span className="font-mono text-xs text-muted-foreground">
+                      ({formatSqlNumericToRupees(selectedToAccount.current_balance)})
+                    </span>
+                  </div>
+                ) : (
+                  <span className="text-muted-foreground">Select destination account</span>
+                )}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {activeAccounts.map((acc) => (
+                <SelectItem
+                  key={acc.account_id}
+                  value={acc.account_id}
+                  disabled={acc.account_id === accountId}
+                >
+                  <div className="flex items-center justify-between w-full gap-4">
+                    <span>{acc.account_name}</span>
+                    <span className="font-mono text-xs text-muted-foreground">
+                      ({formatSqlNumericToRupees(acc.current_balance)})
+                    </span>
+                  </div>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-[11px] text-muted-foreground">
+            Moving money between your own accounts does not count as spending or income.
+          </p>
+          {state.fieldErrors?.toAccountId && (
+            <p className="text-xs text-destructive">{state.fieldErrors.toAccountId[0]}</p>
+          )}
         </div>
-        <Select value={categoryId} onValueChange={(val) => setCategoryId(val ?? "none")}>
-          <SelectTrigger id="category-select" className="w-full">
-            <SelectValue placeholder="Select category">
-              {selectedCategory ? (
-                <div className="flex items-center gap-2">
-                  <span
-                    className="flex size-4 items-center justify-center rounded text-white text-[10px]"
-                    style={{ backgroundColor: selectedCategory.color || "#6366F1" }}
-                  >
-                    <CategoryIcon iconName={selectedCategory.icon} className="size-2.5" />
-                  </span>
-                  <span className="truncate font-medium">{selectedCategory.name}</span>
-                </div>
-              ) : (
-                <span className="text-muted-foreground">Uncategorized</span>
-              )}
-            </SelectValue>
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="none">
-              <span className="text-muted-foreground">Uncategorized</span>
-            </SelectItem>
-            {matchingCategories.map((cat) => (
-              <SelectItem key={cat.id} value={cat.id}>
-                <div className="flex items-center gap-2">
-                  <span
-                    className="flex size-5 items-center justify-center rounded-md text-white text-[10px]"
-                    style={{ backgroundColor: cat.color || "#6366F1" }}
-                  >
-                    <CategoryIcon iconName={cat.icon} className="size-3" />
-                  </span>
-                  <span>{cat.name}</span>
-                </div>
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {state.fieldErrors?.categoryId && (
-          <p className="text-xs text-destructive">{state.fieldErrors.categoryId[0]}</p>
-        )}
-      </div>
+      )}
 
-      {/* Date & Merchant row */}
+      {/* Category Selection (Expense / Income only) */}
+      {!isTransfer && (
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="category-select" className="text-xs font-medium">
+              Category
+            </Label>
+            <span className="text-[11px] text-muted-foreground capitalize">{type} categories</span>
+          </div>
+          <Select value={categoryId} onValueChange={(val) => setCategoryId(val ?? "none")}>
+            <SelectTrigger id="category-select" className="w-full">
+              <SelectValue placeholder="Select category">
+                {selectedCategory ? (
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="flex size-4 items-center justify-center rounded text-white text-[10px]"
+                      style={{ backgroundColor: selectedCategory.color || "#6366F1" }}
+                    >
+                      <CategoryIcon iconName={selectedCategory.icon} className="size-2.5" />
+                    </span>
+                    <span className="truncate font-medium">{selectedCategory.name}</span>
+                  </div>
+                ) : (
+                  <span className="text-muted-foreground">Uncategorized</span>
+                )}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">
+                <span className="text-muted-foreground">Uncategorized</span>
+              </SelectItem>
+              {matchingCategories.map((cat) => (
+                <SelectItem key={cat.id} value={cat.id}>
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="flex size-5 items-center justify-center rounded-md text-white text-[10px]"
+                      style={{ backgroundColor: cat.color || "#6366F1" }}
+                    >
+                      <CategoryIcon iconName={cat.icon} className="size-3" />
+                    </span>
+                    <span>{cat.name}</span>
+                  </div>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {state.fieldErrors?.categoryId && (
+            <p className="text-xs text-destructive">{state.fieldErrors.categoryId[0]}</p>
+          )}
+        </div>
+      )}
+
+      {/* Date & Description */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="space-y-1.5">
           <Label htmlFor="transactionDate" className="text-xs font-medium">
-            Transaction Date <span className="text-destructive">*</span>
+            Date <span className="text-destructive">*</span>
           </Label>
           <Input
             id="transactionDate"
-            name="transactionDate"
+            name={isTransfer ? "transferDateInput" : "transactionDate"}
             type="date"
             value={transactionDate}
             onChange={(e) => setTransactionDate(e.target.value)}
@@ -291,45 +401,69 @@ function AddTransactionForm({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="merchant" className="text-xs font-medium">
-            Merchant / Payee <span className="text-muted-foreground font-normal">(Optional)</span>
+          <Label htmlFor="description" className="text-xs font-medium">
+            Description <span className="text-muted-foreground font-normal">(Optional)</span>
           </Label>
           <Input
-            id="merchant"
-            name="merchant"
-            placeholder="e.g. Swiggy, Amazon, Employer"
-            maxLength={100}
+            id="description"
+            name="description"
+            placeholder={
+              isTransfer
+                ? "e.g. Credit card bill, savings top-up"
+                : "e.g. Lunch, monthly groceries"
+            }
+            maxLength={255}
             className="text-xs"
           />
         </div>
       </div>
 
-      {/* Description */}
-      <div className="space-y-1.5">
-        <Label htmlFor="description" className="text-xs font-medium">
-          Description <span className="text-muted-foreground font-normal">(Optional)</span>
-        </Label>
-        <Input
-          id="description"
-          name="description"
-          placeholder="e.g. Monthly groceries, Freelance project payout"
-          maxLength={255}
-          className="text-xs"
-        />
-      </div>
+      {/* Collapsible Optional Details */}
+      <div className="space-y-3">
+        <button
+          type="button"
+          onClick={() => setShowMoreDetails((prev) => !prev)}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+        >
+          {showMoreDetails ? (
+            <ChevronUp className="size-3.5" />
+          ) : (
+            <ChevronDown className="size-3.5" />
+          )}
+          More details (Optional)
+        </button>
 
-      {/* Notes */}
-      <div className="space-y-1.5">
-        <Label htmlFor="notes" className="text-xs font-medium">
-          Notes <span className="text-muted-foreground font-normal">(Optional)</span>
-        </Label>
-        <Input
-          id="notes"
-          name="notes"
-          placeholder="e.g. Split with room partner, Tax deductible"
-          maxLength={500}
-          className="text-xs"
-        />
+        {showMoreDetails && (
+          <div className="space-y-3 rounded-lg border border-border/60 bg-muted/20 p-3">
+            {!isTransfer && (
+              <div className="space-y-1.5">
+                <Label htmlFor="merchant" className="text-xs font-medium">
+                  Merchant / Payee
+                </Label>
+                <Input
+                  id="merchant"
+                  name="merchant"
+                  placeholder="e.g. Swiggy, Amazon, Employer"
+                  maxLength={100}
+                  className="text-xs"
+                />
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <Label htmlFor="notes" className="text-xs font-medium">
+                Notes
+              </Label>
+              <Input
+                id="notes"
+                name="notes"
+                placeholder="e.g. Split with roommate, tax deductible"
+                maxLength={500}
+                className="text-xs"
+              />
+            </div>
+          </div>
+        )}
       </div>
 
       <DialogFooter className="pt-2">
@@ -346,10 +480,12 @@ function AddTransactionForm({
           {isPending ? (
             <>
               <Loader2 className="mr-2 size-4 animate-spin" />
-              Recording...
+              Saving...
             </>
+          ) : isTransfer ? (
+            "Save Transfer"
           ) : (
-            `Record ${type === "income" ? "Income" : "Expense"}`
+            `Save ${type === "income" ? "Income" : "Expense"}`
           )}
         </Button>
       </DialogFooter>
@@ -362,6 +498,7 @@ export function AddTransactionDialog({
   onOpenChange,
   accounts,
   categories,
+  initialType = "expense",
   onSuccess,
 }: AddTransactionDialogProps) {
   return (
@@ -373,18 +510,19 @@ export function AddTransactionDialog({
               <Plus className="size-5" />
             </div>
             <div>
-              <DialogTitle className="text-lg font-semibold">Record Transaction</DialogTitle>
+              <DialogTitle className="text-lg font-semibold">Add Entry</DialogTitle>
               <DialogDescription className="text-xs text-muted-foreground">
-                Add an income deposit or expense outflow to your ledger.
+                Record an expense, income, or transfer between your accounts.
               </DialogDescription>
             </div>
           </div>
         </DialogHeader>
 
         <AddTransactionForm
-          key={open ? "opened" : "closed"}
+          key={`${open ? "opened" : "closed"}-${initialType}`}
           accounts={accounts}
           categories={categories}
+          initialType={initialType}
           onOpenChange={onOpenChange}
           onSuccess={onSuccess}
         />

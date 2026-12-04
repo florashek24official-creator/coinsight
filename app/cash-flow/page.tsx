@@ -1,7 +1,5 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { BarChart3, ChevronRight } from "lucide-react";
 
 import { requireAuth } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -71,36 +69,7 @@ async function CashFlowContent() {
         />
       </div>
 
-      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        <nav
-          aria-label="Cash Flow breadcrumb"
-          className="flex items-center gap-1.5 text-xs text-muted-foreground print:hidden"
-        >
-          <Link
-            href="/dashboard"
-            className="transition-colors hover:text-foreground"
-          >
-            Workspace
-          </Link>
-          <ChevronRight
-            className="size-3.5 text-muted-foreground/60"
-            aria-hidden="true"
-          />
-          <span className="flex items-center gap-1 font-semibold text-foreground">
-            <BarChart3 className="size-3 text-primary" aria-hidden="true" />
-            Cash Flow Analytics
-          </span>
-        </nav>
-
-        <div className="space-y-1 print:hidden">
-          <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Cash Flow Analytics
-          </h1>
-          <p className="max-w-3xl text-xs text-muted-foreground sm:text-sm">
-            Track reconciled operating and financing cash flows, opening-to-closing liquid balances, category drivers, savings retention, and formal cash flow statements.
-          </p>
-        </div>
-
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <CashFlowView initialData={initialData} />
       </main>
     </div>

@@ -9,7 +9,6 @@ import {
   Calendar,
   CalendarSync,
   Check,
-  CheckCircle2,
   Clock,
   Coins,
   CreditCard,
@@ -29,6 +28,7 @@ import {
   Upload,
   User,
 } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "cn";
 import type { FinancialGoalKey, Profile } from "@/src/types/database.types";
 import {
@@ -125,8 +125,6 @@ export function ProfileSettingsForm({
   const [currentResolvedUrl, setCurrentResolvedUrl] = useState<string | null>(
     initialResolvedAvatarUrl
   );
-  const [clientError, setClientError] = useState<string | null>(null);
-  const [showSavedToast, setShowSavedToast] = useState(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -141,14 +139,16 @@ export function ProfileSettingsForm({
 
   const [state, formAction, isPending] = useActionState(
     async (prev: ProfileSettingsActionState, formData: FormData) => {
-      setClientError(null);
-      setShowSavedToast(false);
       const result = await updateProfileSettingsAction(prev, formData);
       if (result.status === "success") {
-        setShowSavedToast(true);
+        toast.success(
+          result.message || "Your profile settings have been saved."
+        );
         if (result.resolvedAvatarUrl !== undefined) {
           setCurrentResolvedUrl(result.resolvedAvatarUrl);
         }
+      } else if (result.status === "error") {
+        toast.error(result.message || "Failed to save profile settings.");
       }
       return result;
     },
@@ -156,7 +156,6 @@ export function ProfileSettingsForm({
   );
 
   function handleSelectPreset(presetId: PresetAvatarId) {
-    setClientError(null);
     setSelectedPreset(presetId);
     setAvatarMode("preset");
     if (customPreviewUrl && customPreviewUrl.startsWith("blob:")) {
@@ -167,18 +166,17 @@ export function ProfileSettingsForm({
   }
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    setClientError(null);
     const file = e.target.files?.[0];
     if (!file) return;
 
     const allowed = ["image/jpeg", "image/png", "image/webp"];
     if (!allowed.includes(file.type)) {
-      setClientError("Please select a JPEG, PNG, or WebP image file.");
+      toast.error("Please select a JPEG, PNG, or WebP image file.");
       return;
     }
 
     if (file.size > MAX_AVATAR_FILE_SIZE_BYTES) {
-      setClientError("Image size must be less than 3 MB.");
+      toast.error("Image size must be less than 3 MB.");
       return;
     }
 
@@ -193,7 +191,6 @@ export function ProfileSettingsForm({
   }
 
   function handleRemoveAvatar() {
-    setClientError(null);
     setSelectedPreset(null);
     setAvatarMode("remove");
     if (customPreviewUrl && customPreviewUrl.startsWith("blob:")) {
@@ -227,26 +224,6 @@ export function ProfileSettingsForm({
 
   return (
     <form action={formAction} className="space-y-8 pb-16">
-      {/* Notifications / Alerts */}
-      {showSavedToast && state.status === "success" && (
-        <div
-          role="status"
-          className="flex items-center gap-2.5 rounded-xl border border-brand-secondary/40 bg-brand-secondary/15 p-4 text-xs font-medium text-brand-secondary shadow-sm sm:text-sm"
-        >
-          <CheckCircle2 className="size-4.5 shrink-0" aria-hidden="true" />
-          <span>{state.message || "Your profile settings have been saved successfully."}</span>
-        </div>
-      )}
-
-      {(clientError || (state.status === "error" && state.message)) && (
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-xs text-destructive dark:bg-destructive/15 sm:text-sm"
-        >
-          {clientError || state.message}
-        </div>
-      )}
-
       {/* Hidden inputs to feed Server Action */}
       <input type="hidden" name="avatarMode" value={avatarMode} />
       <input type="hidden" name="selectedPreset" value={selectedPreset ?? ""} />
@@ -485,9 +462,7 @@ export function ProfileSettingsForm({
               <span className="truncate">{userEmail || "No email"}</span>
               <Lock className="size-3.5 text-muted-foreground/60 shrink-0" aria-hidden="true" />
             </div>
-            <p className="text-[11px] text-muted-foreground">
-              Managed via your Supabase authentication credentials.
-            </p>
+           
           </div>
         </div>
       </section>

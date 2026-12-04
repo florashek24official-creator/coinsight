@@ -5,19 +5,24 @@ import Link from "next/link";
 import {
   Archive,
   ArrowDownLeft,
-  ArrowRight,
   Calendar,
   CheckCircle2,
-  Clock,
-  Loader2,
+  Eye,
+  MoreHorizontal,
   PauseCircle,
   Pencil,
   PlayCircle,
   Plus,
-  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { CategoryIcon } from "@/components/categories/category-icon";
 import { SavingsGoalProgressBar } from "@/components/savings-goals/savings-goal-progress-bar";
 import { SavingsGoalStatusBadge } from "@/components/savings-goals/savings-goal-status-badge";
@@ -94,69 +99,113 @@ export function SavingsGoalCard({
   return (
     <article
       className={cn(
-        "glass-card group relative flex flex-col justify-between overflow-hidden rounded-2xl p-5 transition-all",
+        "glass-card group relative flex flex-col justify-between overflow-hidden rounded-2xl p-5 transition-all hover:border-primary/35",
         isArchived && "opacity-75"
       )}
     >
       {/* Top Color Accent Strip */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-1 opacity-85"
+        className="pointer-events-none absolute inset-x-0 top-0 h-0.5 opacity-85"
         style={{ backgroundColor: goal.color || "#14B8A6" }}
       />
 
       <div className="space-y-4">
-        {/* Header: Icon + Name + Status Badge */}
-        <div className="flex items-start justify-between gap-3 pt-1">
-          <div className="flex min-w-0 items-center gap-3">
+        {/* Header */}
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2.5">
             <span
-              className="flex size-10 shrink-0 items-center justify-center rounded-xl text-white shadow-xs"
+              className="flex size-9 shrink-0 items-center justify-center rounded-xl text-white shadow-2xs"
               style={{ backgroundColor: goal.color || "#14B8A6" }}
             >
-              <CategoryIcon iconName={goal.icon} className="size-5" />
+              <CategoryIcon iconName={goal.icon} className="size-4" />
             </span>
             <div className="min-w-0">
               <Link
                 href={`/savings-goals/${goal.id}`}
-                className="block truncate font-heading text-base font-semibold tracking-tight text-foreground transition-colors hover:text-primary"
+                className="block truncate font-heading text-sm font-semibold text-foreground transition-colors hover:text-primary"
               >
                 {goal.name}
               </Link>
-              {goal.description ? (
-                <p className="truncate text-xs text-muted-foreground">
-                  {goal.description}
-                </p>
-              ) : (
-                <p className="text-[11px] text-muted-foreground">
-                  {goal.totalEntriesCount}{" "}
-                  {goal.totalEntriesCount === 1 ? "entry" : "entries"} recorded
-                </p>
-              )}
+              <p className="text-[11px] text-muted-foreground">
+                {goal.totalEntriesCount}{" "}
+                {goal.totalEntriesCount === 1 ? "entry" : "entries"}
+              </p>
             </div>
           </div>
 
-          <SavingsGoalStatusBadge
-            status={goal.status}
-            isTargetReached={goal.isTargetReached}
-            size="sm"
-          />
+          <div className="flex items-center gap-1">
+            <SavingsGoalStatusBadge
+              status={goal.status}
+              isTargetReached={goal.isTargetReached}
+              size="sm"
+            />
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                disabled={isStatusPending}
+                className="inline-flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <MoreHorizontal className="size-4" />
+                <span className="sr-only">Goal actions</span>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-40">
+                <DropdownMenuItem
+                  render={<Link href={`/savings-goals/${goal.id}`} />}
+                >
+                  <Eye className="mr-2 size-3.5 text-muted-foreground" />
+                  View Details
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => onEdit(goal)}>
+                  <Pencil className="mr-2 size-3.5 text-muted-foreground" />
+                  Edit Goal
+                </DropdownMenuItem>
+                {goal.status === "active" && (
+                  <>
+                    <DropdownMenuItem onClick={handleTogglePauseResume}>
+                      <PauseCircle className="mr-2 size-3.5 text-amber-500" />
+                      Pause
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={handleMarkCompleted}>
+                      <CheckCircle2 className="mr-2 size-3.5 text-emerald-500" />
+                      Mark Complete
+                    </DropdownMenuItem>
+                  </>
+                )}
+                {(isPaused || isCompleted) && (
+                  <DropdownMenuItem onClick={handleTogglePauseResume}>
+                    <PlayCircle className="mr-2 size-3.5 text-primary" />
+                    Resume
+                  </DropdownMenuItem>
+                )}
+                {!isArchived && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={() => onArchive(goal)}
+                      className="text-destructive focus:text-destructive"
+                    >
+                      <Archive className="mr-2 size-3.5" />
+                      Archive
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
 
-        {/* Saved vs Target Breakdown */}
-        <div className="rounded-xl border border-border/60 bg-background/45 p-3.5 space-y-2.5">
+        {/* Saved vs Target + Progress Bar */}
+        <div className="space-y-2">
           <div className="flex items-baseline justify-between gap-2">
-            <div>
-              <p className="text-[11px] text-muted-foreground">Saved Amount</p>
-              <p className="font-mono text-xl font-bold tracking-tight text-foreground tabular-nums">
-                {formatPaiseToRupees(goal.savedAmountPaise)}
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="text-[11px] text-muted-foreground">Progress</p>
-              <p className="font-mono text-sm font-semibold text-foreground tabular-nums">
-                {goal.progressPercentage.toFixed(1)}%
-              </p>
-            </div>
+            <p className="font-mono text-lg font-bold text-foreground tabular-nums">
+              {formatPaiseToRupees(goal.savedAmountPaise)}
+              <span className="ml-1 text-xs font-normal text-muted-foreground">
+                / {formatPaiseToRupees(goal.targetAmountPaise)}
+              </span>
+            </p>
+            <span className="font-mono text-xs font-semibold text-foreground tabular-nums">
+              {goal.progressPercentage.toFixed(0)}%
+            </span>
           </div>
 
           <SavingsGoalProgressBar
@@ -168,88 +217,32 @@ export function SavingsGoalCard({
             ariaLabel={`${goal.name} savings progress`}
           />
 
-          <div className="grid grid-cols-2 gap-2 border-t border-border/50 pt-2.5 text-xs">
-            <div>
-              <span className="text-[10px] text-muted-foreground">Target</span>
-              <p className="font-mono font-medium text-foreground tabular-nums">
-                {formatPaiseToRupees(goal.targetAmountPaise)}
-              </p>
-            </div>
-            <div className="text-right">
-              <span className="text-[10px] text-muted-foreground">
-                {goal.excessAmountPaise > 0 ? "Above Target" : "Remaining"}
-              </span>
-              <p
-                className={cn(
-                  "font-mono font-medium tabular-nums",
-                  goal.excessAmountPaise > 0
-                    ? "text-emerald-600 dark:text-emerald-400"
-                    : "text-foreground"
-                )}
-              >
-                {goal.excessAmountPaise > 0
-                  ? `+${formatPaiseToRupees(goal.excessAmountPaise)}`
-                  : formatPaiseToRupees(goal.remainingAmountPaise)}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Target Date, Days Remaining & Projection Pill */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
-          {formattedTargetDate ? (
-            <div className="inline-flex items-center gap-1.5">
-              <Calendar className="size-3.5 text-primary" />
-              <span>Target: {formattedTargetDate}</span>
-            </div>
-          ) : (
-            <div className="inline-flex items-center gap-1.5">
-              <Calendar className="size-3.5 text-muted-foreground/60" />
-              <span>Flexible target date</span>
-            </div>
-          )}
-
-          {goal.daysRemaining !== null && !isCompleted && !isArchived && (
+          <div className="flex items-center justify-between gap-2 text-xs">
             <span
               className={cn(
-                "inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] font-medium",
-                goal.daysRemaining < 0
-                  ? "border-rose-500/30 bg-rose-500/10 text-rose-500"
-                  : goal.daysRemaining <= 30
-                    ? "border-amber-500/30 bg-amber-500/10 text-amber-500"
-                    : "border-border bg-muted/40 text-muted-foreground"
+                "font-medium",
+                goal.excessAmountPaise > 0
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-muted-foreground"
               )}
             >
-              <Clock className="size-2.5" />
-              {goal.daysRemaining < 0
-                ? `${Math.abs(goal.daysRemaining)}d past target date`
-                : goal.daysRemaining === 0
-                  ? "Target date is today"
-                  : `${goal.daysRemaining}d remaining`}
+              {goal.excessAmountPaise > 0
+                ? `+${formatPaiseToRupees(goal.excessAmountPaise)} above target`
+                : `${formatPaiseToRupees(goal.remainingAmountPaise)} left`}
             </span>
-          )}
-        </div>
 
-        {/* Historical Projection Line (only when enough data exists) */}
-        {goal.projection.hasEnoughData &&
-          !goal.projection.isTargetReached &&
-          goal.projection.projectedCompletionLabel &&
-          goal.status === "active" && (
-            <div className="flex items-center justify-between rounded-lg border border-teal-500/20 bg-teal-500/5 px-2.5 py-1.5 text-[11px]">
-              <span className="flex items-center gap-1 text-muted-foreground">
-                <Sparkles className="size-3 text-teal-500" />
-                Projected completion:
+            {formattedTargetDate && (
+              <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
+                <Calendar className="size-3" />
+                {formattedTargetDate}
               </span>
-              <span className="font-medium text-foreground">
-                {goal.projection.projectedCompletionLabel}
-              </span>
-            </div>
-          )}
+            )}
+          </div>
+        </div>
       </div>
 
-      {/* Card Footer Actions */}
-      <div className="mt-4 space-y-2.5 border-t border-border/60 pt-3.5">
-        {/* Primary Contribution & Withdrawal Buttons */}
+      {/* Primary Action Row */}
+      <div className="mt-4 border-t border-border/50 pt-3">
         {canRecordEntry ? (
           <div className="grid grid-cols-2 gap-2">
             <Button
@@ -259,7 +252,7 @@ export function SavingsGoalCard({
               className="h-8 gap-1.5 text-xs"
             >
               <Plus className="size-3.5" />
-              <span>Contribute</span>
+              <span>Add Money</span>
             </Button>
             <Button
               type="button"
@@ -274,117 +267,20 @@ export function SavingsGoalCard({
             </Button>
           </div>
         ) : (
-          <div className="flex items-center justify-between rounded-lg border border-dashed border-border/70 bg-muted/20 px-3 py-1.5 text-[11px] text-muted-foreground">
+          <div className="flex items-center justify-between rounded-lg border border-dashed border-border/70 bg-muted/30 px-3 py-1.5 text-[11px] text-muted-foreground">
             <span>
-              {isPaused
-                ? "Goal is paused. Resume to record entries."
-                : isCompleted
-                  ? "Goal is completed. Resume to record entries."
-                  : "Goal is archived. Resume to record entries."}
+              {isPaused ? "Paused" : isCompleted ? "Completed" : "Archived"}
             </span>
-            <Button
+            <button
               type="button"
-              variant="ghost"
-              size="sm"
               onClick={handleTogglePauseResume}
               disabled={isStatusPending}
-              className="h-6 px-2 text-[11px] text-primary"
+              className="font-medium text-primary hover:underline disabled:opacity-50"
             >
-              {isStatusPending ? (
-                <Loader2 className="size-3 animate-spin" />
-              ) : (
-                <>
-                  <PlayCircle className="mr-1 size-3" />
-                  Resume
-                </>
-              )}
-            </Button>
+              {isStatusPending ? "Updating..." : "Resume"}
+            </button>
           </div>
         )}
-
-        {/* Secondary Management Row: View Details, Edit, Pause/Complete, Archive */}
-        <div className="flex items-center justify-between gap-1 pt-0.5">
-          <Link
-            href={`/savings-goals/${goal.id}`}
-            className="inline-flex items-center gap-1 text-xs font-medium text-primary transition-colors hover:text-primary/80"
-          >
-            <span>View Details</span>
-            <ArrowRight className="size-3" />
-          </Link>
-
-          <div className="flex items-center gap-1">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => onEdit(goal)}
-              title="Edit Goal"
-              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
-            >
-              <Pencil className="size-3.5" />
-              <span className="sr-only">Edit {goal.name}</span>
-            </Button>
-
-            {goal.status === "active" && (
-              <>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleTogglePauseResume}
-                  disabled={isStatusPending}
-                  title="Pause Goal"
-                  className="h-7 px-2 text-xs text-muted-foreground hover:text-amber-500"
-                >
-                  <PauseCircle className="size-3.5" />
-                  <span className="sr-only">Pause {goal.name}</span>
-                </Button>
-
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleMarkCompleted}
-                  disabled={isStatusPending}
-                  title="Mark Completed"
-                  className="h-7 px-2 text-xs text-muted-foreground hover:text-emerald-500"
-                >
-                  <CheckCircle2 className="size-3.5" />
-                  <span className="sr-only">Complete {goal.name}</span>
-                </Button>
-              </>
-            )}
-
-            {(isPaused || isCompleted) && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={handleTogglePauseResume}
-                disabled={isStatusPending}
-                title="Resume to Active"
-                className="h-7 px-2 text-xs text-muted-foreground hover:text-primary"
-              >
-                <PlayCircle className="size-3.5" />
-                <span className="sr-only">Resume {goal.name}</span>
-              </Button>
-            )}
-
-            {!isArchived && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => onArchive(goal)}
-                title="Archive Goal"
-                className="h-7 px-2 text-xs text-muted-foreground hover:text-destructive"
-              >
-                <Archive className="size-3.5" />
-                <span className="sr-only">Archive {goal.name}</span>
-              </Button>
-            )}
-          </div>
-        </div>
       </div>
     </article>
   );

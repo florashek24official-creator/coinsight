@@ -1,15 +1,22 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AlertCircle, ArrowRight } from "lucide-react";
+import {
+  AlertCircle,
+  ArrowDownLeft,
+  ArrowLeftRight,
+  ArrowRight,
+  ArrowUpRight,
+  Sparkles,
+} from "lucide-react";
 import { requireAuth } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { resolveAvatarUrl } from "@/lib/onboarding/avatar-utils";
 import { getDashboardMetrics } from "@/lib/dashboard/actions";
-import { formatPaiseToRupees } from "@/lib/finance/money";
 import { DashboardSidebar } from "@/components/dashboard/dashboard-sidebar";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { OverviewCards } from "@/components/dashboard/overview-cards";
+import { DashboardGettingStarted } from "@/components/dashboard/dashboard-getting-started";
 import { BudgetSummaryWidget } from "@/components/dashboard/budget-summary-widget";
 import { SavingsGoalsWidget } from "@/components/dashboard/savings-goals-widget";
 import { SubscriptionsWidget } from "@/components/dashboard/subscriptions-widget";
@@ -52,10 +59,6 @@ async function DashboardSessionContent() {
   const displayName = profile?.full_name || getDisplayUserName(user.email);
   const showOnboardingBanner = !profile?.onboarding_completed;
   const resolvedAvatarUrl = await resolveAvatarUrl(profile?.avatar_url);
-
-  const formattedNetPosition = `${metrics.netCashFlow >= 0 ? "+" : "-"}${formatPaiseToRupees(
-    Math.abs(metrics.netCashFlow)
-  )}`;
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
@@ -100,107 +103,121 @@ async function DashboardSessionContent() {
         )}
 
         <section
-          aria-label="Welcome summary"
+          aria-label="Workspace command bar"
           className="glass-card relative overflow-hidden rounded-2xl p-5 sm:p-6"
         >
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent"
+            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/45 to-transparent"
           />
 
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-            <div className="space-y-1.5">
-            
-              <h1 className="font-heading text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-                Welcome, {displayName}
-              </h1>
-              <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                Signed in as{" "}
-                <span className="font-medium text-foreground">
-                  {user.email ?? user.id}
+          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="font-heading text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+                  Welcome back, {displayName}
+                </h1>
+                <span className="rounded-full border border-border/70 bg-muted/40 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                  {metrics.currentMonthName}
                 </span>
-                . Here is your consolidated cash flow and balance overview.
+              </div>
+              <p className="text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                Here&apos;s your live money pulse, upcoming bills, and spending progress.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface-secondary/60 px-4 py-3 text-xs dark:bg-white/[0.02]">
-              <div>
-                <p className="text-[11px] text-muted-foreground">
-                  Monthly Net Cash Flow
-                </p>
-                <p className="font-mono text-sm font-semibold text-brand-secondary tabular-nums">
-                  {formattedNetPosition}
-                </p>
-              </div>
-              <div className="h-7 w-px bg-border" aria-hidden="true" />
-              <div>
-                <p className="text-[11px] text-muted-foreground">
-                  Savings Rate
-                </p>
-                <p className="font-medium text-foreground font-mono">
-                  {metrics.savingsRate}%
-                </p>
-              </div>
+            {/* Inline Quick Actions */}
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/transactions?action=add-expense"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+              >
+                <ArrowDownLeft className="size-3.5" aria-hidden="true" />
+                <span>Add Expense</span>
+              </Link>
+              <Link
+                href="/transactions?action=add-income"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 text-xs font-medium text-emerald-600 transition-colors hover:bg-emerald-500/15 dark:text-emerald-400"
+              >
+                <ArrowUpRight className="size-3.5" aria-hidden="true" />
+                <span>Add Income</span>
+              </Link>
+              <Link
+                href="/transactions?action=transfer"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border/70 bg-background/60 px-3 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent"
+              >
+                <ArrowLeftRight className="size-3.5 text-sky-500" aria-hidden="true" />
+                <span>Transfer</span>
+              </Link>
+              <Link
+                href="/transactions?action=ai"
+                className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-primary/25 bg-primary/10 px-3 text-xs font-medium text-primary transition-colors hover:bg-primary/15"
+              >
+                <Sparkles className="size-3.5" aria-hidden="true" />
+                <span>AI Entry</span>
+              </Link>
             </div>
           </div>
         </section>
 
-        {/* Real Live Database Metrics */}
+        {/* First-Time Getting Started Checklist */}
+        <DashboardGettingStarted
+          hasAccounts={metrics.activeAccountsCount > 0}
+          hasTransactions={metrics.recentTransactions.length > 0}
+          hasBudgets={metrics.topBudgets.length > 0}
+        />
+
+        {/* KPI Strip */}
         <OverviewCards metrics={metrics} />
 
-        {/* Respect dashboard personalization preferences ('manage_subscriptions', 'build_savings') */}
-        {metrics.hasManageSubscriptionsPriority && (
-          <SubscriptionsWidget
-            overview={metrics.subscriptionsOverview}
-            upcomingSubscriptions={metrics.upcomingSubscriptions}
-            hasManageSubscriptionsPriority={
-              metrics.hasManageSubscriptionsPriority
-            }
-          />
-        )}
+        {/* Primary Bento Row: Interactive Activity (Left) + Highlighted Upcoming Payments (Right) */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <RecentTransactions
+              recentTransactions={metrics.recentTransactions}
+              categorySpending={metrics.categorySpending}
+              currentMonthName={metrics.currentMonthName}
+            />
+          </div>
+          <div className="lg:col-span-5">
+            <SubscriptionsWidget
+              overview={metrics.subscriptionsOverview}
+              upcomingSubscriptions={metrics.upcomingSubscriptions}
+              hasManageSubscriptionsPriority={
+                metrics.hasManageSubscriptionsPriority
+              }
+            />
+          </div>
+        </div>
 
-        {metrics.hasBuildSavingsPriority ? (
-          <>
-            <SavingsGoalsWidget
-              overview={metrics.savingsGoalsOverview}
-              topActiveGoals={metrics.topActiveSavingsGoals}
-              hasBuildSavingsPriority={metrics.hasBuildSavingsPriority}
-            />
-            <BudgetSummaryWidget
-              overview={metrics.budgetOverview}
-              topBudgets={metrics.topBudgets}
-            />
-          </>
-        ) : (
-          <>
-            <BudgetSummaryWidget
-              overview={metrics.budgetOverview}
-              topBudgets={metrics.topBudgets}
-            />
-            <SavingsGoalsWidget
-              overview={metrics.savingsGoalsOverview}
-              topActiveGoals={metrics.topActiveSavingsGoals}
-              hasBuildSavingsPriority={metrics.hasBuildSavingsPriority}
-            />
-          </>
-        )}
-
-        {!metrics.hasManageSubscriptionsPriority && (
-          <SubscriptionsWidget
-            overview={metrics.subscriptionsOverview}
-            upcomingSubscriptions={metrics.upcomingSubscriptions}
-            hasManageSubscriptionsPriority={
-              metrics.hasManageSubscriptionsPriority
-            }
-          />
-        )}
-
-        {/* Real Live Recent Transactions & Category Allocations */}
-        <RecentTransactions
-          recentTransactions={metrics.recentTransactions}
-          categorySpending={metrics.categorySpending}
-          currentMonthName={metrics.currentMonthName}
-        />
+        {/* Secondary Planning Bento Row: Budgets & Savings Goals */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          {metrics.hasBuildSavingsPriority ? (
+            <>
+              <SavingsGoalsWidget
+                overview={metrics.savingsGoalsOverview}
+                topActiveGoals={metrics.topActiveSavingsGoals}
+                hasBuildSavingsPriority={metrics.hasBuildSavingsPriority}
+              />
+              <BudgetSummaryWidget
+                overview={metrics.budgetOverview}
+                topBudgets={metrics.topBudgets}
+              />
+            </>
+          ) : (
+            <>
+              <BudgetSummaryWidget
+                overview={metrics.budgetOverview}
+                topBudgets={metrics.topBudgets}
+              />
+              <SavingsGoalsWidget
+                overview={metrics.savingsGoalsOverview}
+                topActiveGoals={metrics.topActiveSavingsGoals}
+                hasBuildSavingsPriority={metrics.hasBuildSavingsPriority}
+              />
+            </>
+          )}
+        </div>
       </main>
     </div>
   );

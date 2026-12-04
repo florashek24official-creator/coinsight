@@ -8,9 +8,7 @@ import {
   Award,
   BarChart3,
   Briefcase,
-  Building2,
   CalendarCheck2,
-  CalendarClock,
   CalendarPlus,
   CheckCircle2,
   CreditCard,
@@ -18,7 +16,6 @@ import {
   Loader2,
   PiggyBank,
   Plus,
-  Sparkles,
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -379,10 +376,14 @@ export function EmploymentMainView({
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Top Active Employer Bar & Quick Actions */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="space-y-5">
+      {/* Clean Single SaaS Header */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground">
+            Income &amp; Benefits
+          </h1>
+
           {profiles.length > 1 && activeProfile ? (
             <Select
               value={activeProfile.id}
@@ -390,12 +391,9 @@ export function EmploymentMainView({
                 if (val) setSelectedProfileId(val);
               }}
             >
-              <SelectTrigger className="h-9 min-w-[220px] rounded-xl bg-card text-xs font-semibold">
+              <SelectTrigger className="h-8 min-w-[180px] rounded-xl bg-card text-xs font-semibold">
                 <SelectValue placeholder="Switch employer">
-                  <span className="flex items-center gap-2">
-                    <Building2 className="size-3.5 text-primary" />
-                    <span>{activeProfile.company_name}</span>
-                  </span>
+                  <span className="truncate">{activeProfile.company_name}</span>
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
@@ -407,8 +405,7 @@ export function EmploymentMainView({
               </SelectContent>
             </Select>
           ) : activeProfile ? (
-            <div className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-border/80 bg-card/70 px-3 py-1.5 text-xs">
-              <Building2 className="size-3.5 text-primary" aria-hidden="true" />
+            <div className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-border/70 bg-card px-3 py-1 text-xs">
               <span className="font-semibold text-foreground">
                 {activeProfile.company_name}
               </span>
@@ -421,8 +418,7 @@ export function EmploymentMainView({
           ) : null}
 
           {activeStructure && (
-            <span className="hidden items-center gap-1.5 rounded-xl border border-border/60 bg-muted/30 px-2.5 py-1.5 text-[11px] text-muted-foreground xl:inline-flex">
-              <CalendarClock className="size-3.5 text-primary" />
+            <span className="hidden items-center gap-1.5 rounded-xl border border-border/60 bg-muted/40 px-2.5 py-1 text-[11px] text-muted-foreground xl:inline-flex">
               {formatPaydaySchedule(
                 activeStructure.payday_type,
                 activeStructure.payday_day,
@@ -436,8 +432,7 @@ export function EmploymentMainView({
           <BonusFormDialog
             profiles={profiles}
             trigger={
-              <Button variant="outline" size="sm" className="gap-1.5 text-xs">
-                <Sparkles className="size-3.5 text-amber-500" />
+              <Button variant="outline" size="sm" className="h-9 text-xs">
                 Record Bonus
               </Button>
             }
@@ -445,9 +440,9 @@ export function EmploymentMainView({
           <ProfileFormDialog
             accounts={accounts}
             trigger={
-              <Button variant="outline" size="sm" className="gap-1.5 text-xs">
-                <Plus className="size-3.5" />
-                Add Employer
+              <Button size="sm" className="h-9 gap-1.5 text-xs shadow-sm">
+                <Plus className="size-4" />
+                <span>Add Employer</span>
               </Button>
             }
           />
