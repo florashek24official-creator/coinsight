@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { PRIVATE_ROBOTS } from "@/lib/seo/metadata";
 import { requireAuth } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { resolveAvatarUrl } from "@/lib/onboarding/avatar-utils";
@@ -10,8 +11,9 @@ import { TransactionsView } from "@/components/transactions/transactions-view";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
-  title: "Transactions | Coinsight",
+  title: "Transactions",
   description: "View and manage all income, expense, and financial ledger entries in Coinsight.",
+  robots: PRIVATE_ROBOTS,
 };
 
 function TransactionsLoadingSkeleton() {

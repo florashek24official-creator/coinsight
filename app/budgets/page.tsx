@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { PRIVATE_ROBOTS } from "@/lib/seo/metadata";
 import { requireAuth } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { resolveAvatarUrl } from "@/lib/onboarding/avatar-utils";
@@ -10,9 +11,10 @@ import { BudgetsView } from "@/components/budgets/budgets-view";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
-  title: "Budgets | Coinsight",
+  title: "Budgets",
   description:
     "Create monthly spending budgets for your expense categories, track utilization progress, and review historical budget performance.",
+  robots: PRIVATE_ROBOTS,
 };
 
 function BudgetsLoadingSkeleton() {

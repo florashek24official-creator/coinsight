@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { PRIVATE_ROBOTS } from "@/lib/seo/metadata";
 import { requireAuth } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { resolveAvatarUrl } from "@/lib/onboarding/avatar-utils";
@@ -10,9 +11,10 @@ import { SavingsGoalsView } from "@/components/savings-goals/savings-goals-view"
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
-  title: "Savings Goals | Coinsight",
+  title: "Savings Goals",
   description:
     "Create and track personal financial savings goals, record earmarked contributions and withdrawals, and link inter-account transfers.",
+  robots: PRIVATE_ROBOTS,
 };
 
 function SavingsGoalsLoadingSkeleton() {

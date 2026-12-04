@@ -1,46 +1,75 @@
 # Coinsight
 
-**A personal finance management application to track, manage and understand your money.**
+**A personal finance manager built to make money easier to understand and manage.**
 
-Coinsight brings your financial activities together in one place. Manage accounts, track income and expenses, plan budgets, monitor savings goals and gain insights into your financial habits.
-Live Link → coinsight.itsshekinah.in
+[**Live Link → coinsight.itsshekinah.in**](https://coinsight.itsshekinah.in)
+
+Coinsight is a personal finance management application that helps users track transactions, manage accounts, plan budgets, monitor savings goals, manage financial commitments, and understand their financial position through analytics and AI-powered assistance.
+
 ## Features
 
-- **Dashboard** – Get an overview of your financial position, income, expenses and recent activity.
-- **Accounts Management** – Manage bank accounts, savings accounts, cash and credit cards.
-- **Transactions** – Record, organize, search and filter income and expenses.
-- **Transfers** – Track money movement between your accounts.
-- **Categories** – Organize transactions using customizable categories.
-- **Budget Management** – Set spending limits and monitor budget utilization.
-- **Savings Goals** – Create savings targets and track progress.
-- **Subscriptions** – Keep track of recurring payments and subscriptions.
-- **Loans & Debts** – Monitor borrowed money, lending and repayment activity.
-- **Employment & Benefits** – Manage salary, bonuses, deductions and retirement contributions.
-- **Cash Flow Analytics** – Understand income, expenses and changes in cash flow.
-- **AI Transaction Entry** – Use natural language to prepare transaction entries.
+### Financial Management
+- **Dashboard** — View financial summaries, account balances, income, expenses, and financial activity.
+- **Accounts** — Manage bank accounts, cash, savings, and other financial accounts.
+- **Transactions** — Record, search, filter, and manage income and expenses.
+- **Transfers** — Track money movement between accounts.
+- **Categories** — Organize transactions using customizable categories.
+
+### Financial Planning
+- **Budgets** — Set spending limits and monitor budget performance.
+- **Savings Goals** — Create savings targets and track progress.
+- **Subscriptions** — Monitor recurring subscriptions and upcoming payments.
+- **Loans & Debts** — Track outstanding balances, repayments, and interest.
+- **Employment & Benefits** — Manage employment details, salary structures, salary payments, deductions, and EPF information.
+
+### Financial Insights
+- **Cash Flow Analytics** — Understand income, expenses, cash movement, and financial trends.
+- **Financial Reports** — Review financial activity across different periods.
+- **AI Transaction Entry** — Extract transaction details using AI-assisted input.
+- **Voice Transaction Entry** — Capture transaction details through voice input.
+
+### AI-Powered Assistance
+- **AI Product Assistant** — Get explanations of Coinsight features, workflows, and financial terminology, with contextual navigation guidance.
+- **Personal Finance Intelligence Assistant** — Ask questions about your own financial data, including spending, budgets, savings goals, accounts, debts, salary, and cash flow.
+
+AI responses are grounded in available application data. Financial calculations are handled by application logic rather than relying on the language model to calculate monetary totals.
 
 ## Technology Stack
 
-| Category | Technologies |
+| Area | Technologies |
 |---|---|
-| Framework | Next.js, React |
-| Language | TypeScript |
-| Styling | Tailwind CSS |
-| UI Components | shadcn/ui |
+| Frontend | Next.js, React, TypeScript |
+| Styling | Tailwind CSS v4, shadcn/ui |
+| Backend | Next.js App Router, Server Actions, API Routes |
 | Database | Supabase PostgreSQL |
-| Authentication | Supabase Auth |
-| Backend | Next.js Server Actions, API Routes, Supabase RPC |
-| AI Integration | Groq API |
-| Version Control | Git |
+| Authentication | Supabase Auth, Supabase SSR |
+| AI Integration | Groq API, OpenAI-compatible SDK |
+| AI Models | GPT-OSS-20B, Whisper |
+| Validation | Zod |
+| State Management | Redux Toolkit |
+| Deployment | Vercel |
+
+## Architecture
+
+Coinsight uses a modular application architecture:
+
+- **Frontend:** Next.js App Router with reusable React components.
+- **Backend:** Server Actions and API routes for application workflows.
+- **Database:** Supabase PostgreSQL with migrations, Row Level Security, and controlled database functions.
+- **Authentication:** Supabase Auth with server-side session handling.
+- **AI:** Groq-powered assistance through authenticated server-side endpoints.
+- **Financial calculations:** Deterministic application-side calculations using integer paise and BigInt where appropriate.
+
+Financial data access is scoped to the authenticated user. AI assistants do not receive unrestricted database access.
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js
-- npm, pnpm, yarn or bun
-- Supabase project
-- Groq API key (for AI-powered transaction entry)
+- Node.js (LTS recommended)
+- npm
+- A Supabase project
+- A Groq API key for AI features
 
 ### Installation
 
@@ -57,90 +86,105 @@ Install dependencies:
 npm install
 ```
 
-### Environment Variables
-
 Create a `.env.local` file in the project root:
 
 ```env
 NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+
 GROQ_API_KEY=your_groq_api_key
 ```
 
-Add any additional environment variables required by the existing application.
-
-**Security:** Never expose private API keys using `NEXT_PUBLIC_` environment variables or commit `.env.local` to version control.
+Use the environment variable names expected by the current application configuration. Never expose server-side API keys through `NEXT_PUBLIC_` variables.
 
 ### Database Setup
 
 1. Create a Supabase project.
-2. Configure the required environment variables.
-3. Apply the project's database migrations in the required order using the Supabase SQL Editor.
-4. Configure authentication and the required Supabase policies.
+2. Configure the Supabase URL and public key.
+3. Review the SQL migration files in the project.
+4. Apply the required migrations through the Supabase SQL Editor in the correct order.
+5. Verify authentication, database policies, and required database functions.
 
-Refer to the migration files in the repository for the actual database setup requirements.
+Do not apply migrations blindly to an existing database. Review schema dependencies and migration order first.
 
-### Run the Development Server
-
-```bash
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) in your browser.
-
-## Project Structure
-
-```text
-coinsight/
-├── public/
-├── src/
-│   ├── app/
-│   ├── components/
-│   ├── lib/
-│   ├── hooks/
-│   ├── services/
-│   ├── stores/
-│   └── types/
-├── supabase/
-├── .env.local
-├── package.json
-└── README.md
-```
-
-*The structure above is illustrative. Adjust it to match the actual repository.*
-
-## Development
-
-Start the development server:
+### Run Locally
 
 ```bash
 npm run dev
 ```
 
-Run TypeScript checks:
+Open [http://localhost:3000](http://localhost:3000).
 
-```bash
-npx tsc --noEmit
-```
-
-Run linting:
-
-```bash
-npm run lint
-```
-
-Create a production build:
+### Production Build
 
 ```bash
 npm run build
 ```
 
+## Project Structure
+
+The application follows a modular Next.js structure. Exact folder names may evolve as the project develops.
+
+```text
+coinsight/
+├── app/
+│   ├── (auth)/
+│   ├── (dashboard)/
+│   ├── api/
+│   └── ...
+├── components/
+├── lib/
+│   ├── supabase/
+│   ├── ai/
+│   ├── calculations/
+│   └── ...
+├── store/
+├── types/
+├── supabase/
+│   └── migrations/
+├── public/
+├── .env.local
+└── package.json
+```
+
+## Financial Data Principles
+
+Coinsight is designed around financial consistency and clear reporting:
+
+- Monetary values are represented using integer paise to avoid floating-point precision errors.
+- Internal transfers are not treated as consolidated income or expenses.
+- Pending and reversed transactions are handled separately from confirmed transactions.
+- Credit card purchases and bill payments must not be double-counted as expenses.
+- Loan principal repayments are distinguished from interest expenses.
+- Expected payments are not treated as completed transactions.
+- Salary schedules are distinguished from confirmed salary payments.
+- Financial summaries should reconcile with the underlying account and transaction records.
+
+## AI Assistant Principles
+
+- AI requests are processed through authenticated server-side endpoints.
+- Personal financial data is retrieved through authorized application functions.
+- The language model does not execute arbitrary SQL or directly modify financial records.
+- Monetary calculations are performed by deterministic application logic.
+- Responses should distinguish confirmed records from expected or scheduled activity.
+- User financial data must remain isolated between accounts.
+
+## Security
+
+- Supabase Row Level Security protects user-specific financial data.
+- Authentication is validated on server-side requests.
+- Sensitive API keys remain server-side.
+- Financial mutations are handled through controlled application workflows.
+- AI assistants operate within defined permissions and data-access boundaries.
+
 ## Deployment
 
-Coinsight can be deployed on platforms that support Next.js, such as [Vercel](https://vercel.com/).
+Coinsight is deployed at:
 
-Configure the required environment variables and ensure the Supabase database is migrated before deployment.
+**https://coinsight.itsshekinah.in**
+
+The application can be deployed using Vercel with the required environment variables and Supabase configuration.
 
 ## License
 
-Add the appropriate license information before distributing this project.
+This project is currently maintained as a personal software project. Add a license file if you intend to distribute it under an open-source license.

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { PRIVATE_ROBOTS } from "@/lib/seo/metadata";
 
 import { requireAuth } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -11,9 +12,10 @@ import { CashFlowView } from "@/components/cash-flow/cash-flow-view";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
-  title: "Cash Flow Analytics | Coinsight",
+  title: "Cash Flow Analytics",
   description:
     "Reconciled operating and financing cash flow analytics, category breakdowns, account movements, recurring commitments, savings analysis, and formal cash flow statements.",
+  robots: PRIVATE_ROBOTS,
 };
 
 function CashFlowLoadingSkeleton() {

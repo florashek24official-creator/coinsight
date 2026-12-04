@@ -1,36 +1,38 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getAuthClaims } from "@/lib/auth/session";
+import {
+  buildPublicMetadata,
+  DEFAULT_DESCRIPTION,
+  DEFAULT_TITLE,
+} from "@/lib/seo/metadata";
+import { buildHomeStructuredData } from "@/lib/seo/structured-data";
+import { JsonLd } from "@/components/seo/json-ld";
 import { Navbar } from "@/components/landing/navbar";
 import { Hero } from "@/components/landing/hero";
 import { FinancialOverview } from "@/components/landing/financial-overview";
 import { Features } from "@/components/landing/features";
 import { HowItWorks } from "@/components/landing/how-it-works";
+import { FaqSection } from "@/components/landing/faq";
 import { Footer } from "@/components/landing/footer";
 
-export const metadata: Metadata = {
-  title: "Coinsight — Personal Finance Intelligence & Wealth Tracking",
-  description:
-    "Track accounts, categorize expenses, and understand every rupee. Complete personal finance management built for India with database-level isolation.",
-  alternates: {
-    canonical: "/",
-  },
-  openGraph: {
-    title: "Coinsight — Personal Finance Intelligence",
-    description:
-      "Track your income, manage expenses, monitor accounts, and understand your financial habits — all in one place.",
-    url: "/",
-    siteName: "Coinsight",
-    locale: "en_IN",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Coinsight — Personal Finance Intelligence",
-    description:
-      "Track your income, manage expenses, monitor accounts, and understand your financial habits — all in one place.",
-  },
-};
+export const metadata: Metadata = buildPublicMetadata({
+  title: DEFAULT_TITLE,
+  description: DEFAULT_DESCRIPTION,
+  path: "/",
+  keywords: [
+    "personal finance manager",
+    "personal finance management app",
+    "expense tracker",
+    "budget management app",
+    "money management tool",
+    "income and expense tracker",
+    "monthly budget planner",
+    "savings goal tracker",
+    "personal cash flow tracker",
+    "AI personal finance assistant",
+  ],
+});
 
 async function LandingDynamic() {
   const claims = await getAuthClaims();
@@ -46,6 +48,7 @@ async function LandingDynamic() {
         <FinancialOverview />
         <Features />
         <HowItWorks />
+        <FaqSection isAuthenticated={isAuthenticated} />
       </main>
       <Footer />
     </>
@@ -61,6 +64,7 @@ function LandingStaticFallback() {
         <FinancialOverview />
         <Features />
         <HowItWorks />
+        <FaqSection isAuthenticated={false} />
       </main>
       <Footer />
     </>
@@ -70,6 +74,8 @@ function LandingStaticFallback() {
 export default function LandingPage() {
   return (
     <div className="fintech-ambient relative min-h-screen flex flex-col bg-background text-foreground scroll-smooth">
+      <JsonLd data={buildHomeStructuredData()} />
+
       {/* Accessible Skip Link */}
       <a
         href="#main-content"

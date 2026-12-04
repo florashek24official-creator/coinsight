@@ -1,5 +1,6 @@
 import { Suspense } from "react"
 import type { Metadata } from "next"
+import { PRIVATE_ROBOTS } from "@/lib/seo/metadata"
 
 import { requireAuth } from "@/lib/auth/session"
 import { createClient } from "@/lib/supabase/server"
@@ -11,9 +12,10 @@ import { CategoriesView } from "@/components/categories/categories-view"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export const metadata: Metadata = {
-  title: "Categories | Coinsight",
+  title: "Categories",
   description:
     "Organize your income and expense categories, customize icons and colors, and analyze your spending distribution.",
+  robots: PRIVATE_ROBOTS,
 }
 
 function CategoriesLoadingSkeleton() {

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { PRIVATE_ROBOTS } from "@/lib/seo/metadata";
 import Link from "next/link";
 import {
   AlertCircle,
@@ -24,8 +25,9 @@ import { RecentTransactions } from "@/components/dashboard/recent-transactions";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
-  title: "Dashboard | Coinsight",
+  title: "Dashboard",
   description: "Your Coinsight personal finance dashboard.",
+  robots: PRIVATE_ROBOTS,
 };
 
 function getDisplayUserName(email: string | undefined): string {

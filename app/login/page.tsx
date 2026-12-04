@@ -1,13 +1,15 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { PRIVATE_ROBOTS } from "@/lib/seo/metadata";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { LoginForm } from "@/components/auth/login-form";
 import { redirectIfAuthenticated } from "@/lib/auth/session";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
-  title: "Sign In | Coinsight",
+  title: "Sign In",
   description: "Sign in to your Coinsight personal finance workspace.",
+  robots: PRIVATE_ROBOTS,
 };
 
 interface LoginPageProps {

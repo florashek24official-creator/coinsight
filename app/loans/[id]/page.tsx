@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { PRIVATE_ROBOTS } from "@/lib/seo/metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight, HandCoins } from "lucide-react";
@@ -13,6 +14,12 @@ import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { LoanDetailView } from "@/components/loans/loan-detail-view";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { AccountBalance } from "@/src/types/database.types";
+
+export const metadata: Metadata = {
+  title: "Loan Details",
+  description: "View loan repayment history, principal, and interest summary in Coinsight.",
+  robots: PRIVATE_ROBOTS,
+};
 
 interface LoanDetailPageProps {
   params: Promise<{ id: string }>;

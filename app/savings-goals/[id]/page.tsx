@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { PRIVATE_ROBOTS } from "@/lib/seo/metadata";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight, PiggyBank } from "lucide-react";
@@ -13,9 +14,10 @@ import { SavingsGoalDetailView } from "@/components/savings-goals/savings-goal-d
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
-  title: "Savings Goal Details | Coinsight",
+  title: "Savings Goal Details",
   description:
     "Inspect savings goal progress, completion projections, and auditable contribution and withdrawal history.",
+  robots: PRIVATE_ROBOTS,
 };
 
 function SavingsGoalDetailSkeleton() {

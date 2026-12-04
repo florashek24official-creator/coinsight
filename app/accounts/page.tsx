@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { PRIVATE_ROBOTS } from "@/lib/seo/metadata";
 import Link from "next/link";
 import { ChevronRight, CreditCard } from "lucide-react";
 import { requireAuth } from "@/lib/auth/session";
@@ -12,8 +13,9 @@ import { AccountsView } from "@/components/accounts/accounts-view";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
-  title: "Accounts & Cards | Coinsight",
+  title: "Accounts & Cards",
   description: "Manage your bank accounts, credit cards, and cash wallets with real-time net worth tracking.",
+  robots: PRIVATE_ROBOTS,
 };
 
 function AccountsLoadingSkeleton() {

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { PRIVATE_ROBOTS } from "@/lib/seo/metadata";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChevronRight, Settings, User } from "lucide-react";
@@ -13,8 +14,9 @@ import { ProfileSettingsForm } from "@/components/settings/profile-settings-form
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
-  title: "Profile Settings | Coinsight",
+  title: "Profile Settings",
   description: "Manage your Coinsight profile, avatar, regional preferences, and financial priorities.",
+  robots: PRIVATE_ROBOTS,
 };
 
 function ProfileSettingsSkeleton() {

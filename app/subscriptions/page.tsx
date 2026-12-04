@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { PRIVATE_ROBOTS } from "@/lib/seo/metadata";
 import { requireAuth } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { resolveAvatarUrl } from "@/lib/onboarding/avatar-utils";
@@ -10,9 +11,10 @@ import { SubscriptionsView } from "@/components/subscriptions/subscriptions-view
 import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
-  title: "Subscriptions | Coinsight",
+  title: "Subscriptions",
   description:
     "Track recurring subscriptions, monitor upcoming renewal dates, calculate normalized monthly and annual commitments, and link payments to your expense ledger.",
+  robots: PRIVATE_ROBOTS,
 };
 
 function SubscriptionsLoadingSkeleton() {
