@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Calendar,
   ChevronDown,
   LogOut,
   Menu,
-  ShieldCheck,
   User,
 } from "lucide-react";
 import { logoutAction } from "@/lib/auth/actions";
@@ -60,17 +60,33 @@ function getInitials(name: string | null | undefined, email: string | undefined)
   return localPart.slice(0, 2).toUpperCase() || "CS";
 }
 
+const ROUTE_LABELS: Array<{ prefix: string; label: string }> = [
+  { prefix: "/cash-flow", label: "Cash Flow Analytics" },
+  { prefix: "/employment", label: "Employment & Benefits" },
+  { prefix: "/transactions", label: "Transactions" },
+  { prefix: "/accounts", label: "Accounts & Cards" },
+  { prefix: "/categories", label: "Categories" },
+  { prefix: "/budgets", label: "Budgets" },
+  { prefix: "/savings-goals", label: "Savings Goals" },
+  { prefix: "/subscriptions", label: "Subscriptions" },
+  { prefix: "/loans", label: "Loans & Debts" },
+  { prefix: "/settings/profile", label: "Profile Settings" },
+];
+
 export function DashboardHeader({
   userEmail,
   userId,
-  userRole,
   userName,
   userAvatarUrl,
   onboardingCompleted,
 }: DashboardHeaderProps) {
+  const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const displayName = userName || userEmail || "Authenticated User";
   const initials = getInitials(userName, userEmail);
+  const currentSectionLabel =
+    ROUTE_LABELS.find((item) => pathname?.startsWith(item.prefix))?.label ??
+    "Overview";
 
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-background/80 px-4 backdrop-blur-md sm:px-6 lg:px-8">
@@ -105,11 +121,18 @@ export function DashboardHeader({
         </Sheet>
 
         <div className="flex items-center gap-2 text-xs sm:text-sm">
-          <span className="font-medium text-muted-foreground">Workspace</span>
+          <Link
+            href="/dashboard"
+            className="font-medium text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Workspace
+          </Link>
           <span className="text-muted-foreground/50" aria-hidden="true">
             /
           </span>
-          <span className="font-semibold text-foreground">Overview</span>
+          <span className="font-semibold text-foreground">
+            {currentSectionLabel}
+          </span>
         </div>
       </div>
 

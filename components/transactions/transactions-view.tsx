@@ -1,12 +1,14 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { Plus, RefreshCw } from "lucide-react";
+import { Plus, RefreshCw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { TransactionsFilterBar } from "@/components/transactions/transactions-filter-bar";
 import { TransactionsTable } from "@/components/transactions/transactions-table";
 import { TransactionsPagination } from "@/components/transactions/transactions-pagination";
 import { AddTransactionDialog } from "@/components/transactions/add-transaction-dialog";
+import { AiTransactionDialog } from "@/components/transactions/ai-transaction-dialog";
 import { EditTransactionDialog } from "@/components/transactions/edit-transaction-dialog";
 import { DeleteTransactionDialog } from "@/components/transactions/delete-transaction-dialog";
 import { TransactionDrawer } from "@/components/transactions/transaction-drawer";
@@ -40,6 +42,9 @@ export function TransactionsView({ initialData, initialFilters }: TransactionsVi
 
   // Modals state
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isAiOpen, setIsAiOpen] = useState(false);
+  const [quickAiText, setQuickAiText] = useState("");
+  const [aiDialogInitialText, setAiDialogInitialText] = useState<string | undefined>(undefined);
   const [viewingTx, setViewingTx] = useState<TransactionItem | null>(null);
   const [editingTx, setEditingTx] = useState<TransactionItem | null>(null);
   const [deletingTx, setDeletingTx] = useState<TransactionItem | null>(null);
@@ -113,6 +118,16 @@ export function TransactionsView({ initialData, initialFilters }: TransactionsVi
           </Button>
 
           <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsAiOpen(true)}
+            className="h-9 gap-1.5 text-xs"
+          >
+            <Sparkles className="size-3.5 text-primary" />
+            <span>AI Quick Entry</span>
+          </Button>
+
+          <Button
             size="sm"
             onClick={() => setIsAddOpen(true)}
             className="h-9 gap-1.5 shadow-sm text-xs flex-1 sm:flex-initial"
@@ -122,6 +137,36 @@ export function TransactionsView({ initialData, initialFilters }: TransactionsVi
           </Button>
         </div>
       </div>
+
+      {/* Inline AI Quick Entry Bar */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (quickAiText.trim().length < 2) {
+            setAiDialogInitialText(undefined);
+            setIsAiOpen(true);
+            return;
+          }
+          setAiDialogInitialText(quickAiText.trim());
+          setIsAiOpen(true);
+        }}
+        className="glass-card flex flex-col gap-2 rounded-2xl p-3 sm:flex-row sm:items-center"
+      >
+        <div className="relative flex-1">
+          <Sparkles className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-primary" />
+          <Input
+            value={quickAiText}
+            onChange={(e) => setQuickAiText(e.target.value)}
+            placeholder='Quick AI entry: e.g. "Spent ₹450 on dinner at KFC yesterday" or "Transferred 5000 from SBI to HDFC"'
+            className="h-9 border-border/60 bg-background/60 pl-9 text-xs"
+            aria-label="Natural language transaction input"
+          />
+        </div>
+        <Button type="submit" size="sm" variant="secondary" className="h-9 gap-1.5 px-3.5 text-xs font-medium">
+          <Sparkles className="size-3.5 text-primary" />
+          <span>Parse with AI</span>
+        </Button>
+      </form>
 
       {/* Filter Bar */}
       <TransactionsFilterBar
@@ -160,6 +205,23 @@ export function TransactionsView({ initialData, initialFilters }: TransactionsVi
         accounts={data.accounts}
         categories={data.categories}
         onSuccess={handleRefresh}
+      />
+
+      <AiTransactionDialog
+        key={`${isAiOpen}-${aiDialogInitialText ?? "blank"}`}
+        open={isAiOpen}
+        onOpenChange={(next) => {
+          setIsAiOpen(next);
+          if (!next) setAiDialogInitialText(undefined);
+        }}
+        accounts={data.accounts}
+        categories={data.categories}
+        initialText={aiDialogInitialText}
+        onFallbackToManual={() => setIsAddOpen(true)}
+        onSuccess={() => {
+          setQuickAiText("");
+          handleRefresh();
+        }}
       />
 
       <EditTransactionDialog

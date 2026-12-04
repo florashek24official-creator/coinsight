@@ -5,8 +5,10 @@ import { usePathname } from "next/navigation";
 import {
   ArrowLeftRight,
   BarChart3,
+  Briefcase,
   CalendarSync,
   CreditCard,
+  Landmark,
   LayoutDashboard,
   PieChart,
   PiggyBank,
@@ -61,10 +63,19 @@ const PRIMARY_NAV: NavItem[] = [
     icon: CalendarSync,
   },
   {
+    label: "Employment",
+    href: "/employment",
+    icon: Briefcase,
+  },
+  {
+    label: "Loan and Debts",
+    href: "/loans",
+    icon: Landmark,
+  },
+  {
     label: "Cash Flow Analytics",
-    href: "/dashboard#analytics",
+    href: "/cash-flow",
     icon: BarChart3,
-    badge: "Soon",
   },
 ];
 
